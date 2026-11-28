@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Letrero LED</title>
+<style>
+:root{color-scheme:dark;--bg:#050505;--panel:#15151a;--line:#2a2a33;--txt:#ececf1;--mut:#9a9aa8;--acc:#ff3b30;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;top:0;left:0;transform-origin:top left;background:#000}
+canvas{display:block}
+#panel{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:80%;overflow-y:auto;z-index:5;transition:transform .25s ease}
+#panel.hide{transform:translateY(105%)}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
+input[type=text]{width:100%;font-size:18px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0c0c10;color:var(--txt);-webkit-user-select:text;user-select:text}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw.on{border-color:#fff}
+button{font:inherit;font-size:15px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#1f1f27;color:var(--txt);cursor:pointer;flex:1;min-width:46%}
+button.on{background:#2c2c38;border-color:#77778a}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;width:100%;margin-top:16px;flex:none;font-size:17px}
+#hint{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;color:#888;font-size:12px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:4}
+#hint.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="hint">Toca la pantalla para abrir los ajustes</div>
+
+<div id="panel">
+  <label for="txt">Mensaje</label>
+  <input id="txt" type="text" value="¡BIENVENIDOS! ★ HOLA MUNDO" maxlength="200" autocomplete="off">
+
+  <label>Velocidad: <span id="vs"></span></label>
+  <input id="spd" type="range" min="1" max="20" value="8">
+
+  <label>Tamaño de los puntos: <span id="rs"></span> filas</label>
+  <input id="rows" type="range" min="8" max="32" value="16">
+
+  <label>Color</label>
+  <div class="row" id="cols"></div>
+
+  <label>Opciones</label>
+  <div class="row">
+    <button id="rot">Girar a horizontal</button>
+    <button id="dir">Dirección: ←</button>
+    <button id="blk">Parpadeo: no</button>
+    <button id="fs">Pantalla completa</button>
+  </div>
+  <button class="go" id="go">Mostrar letrero</button>
+</div>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var cv=$('c'),ctx=cv.getContext('2d'),stage=$('stage'),panel=$('panel'),hint=$('hint');
+  var colors=['#ff2a1f','#ffb000','#ffee33','#39ff5a','#2de2ff','#ff5cf0','#ffffff'];
+  var S={txt:$('txt').value,spd:8,rows:16,col:colors[1],rot:false,dir:-1,blink:false};
+
+  try{var sv=JSON.parse(localStorage.getItem('led-sign')||'null');if(sv)for(var k in sv)if(k in S)S[k]=sv[k]}catch(e){}
+  function save(){try{localStorage.setItem('led-sign',JSON.stringify(S))}catch(e){}}
+
+  // Controles
+  var cw=$('cols');
+  colors.forEach(function(c){var b=document.createElement('div');b.className='sw';b.style.background=c;b.onclick=function(){S.col=c;sync();save()};b.dataset.c=c;cw.appendChild(b)});
+  function sync(){
+    $('txt').value=S.txt;$('spd').value=S.spd;$('rows').value=S.rows;
+    $('vs').textContent=S.spd;$('rs').textContent=S.rows;
+    [].forEach.call(cw.children,function(b){b.classList.toggle('on',b.dataset.c===S.col)});
+    $('rot').textContent=S.rot?'Girar a vertical':'Girar a horizontal';
+    $('rot').classList.toggle('on',S.rot);
+    $('dir').textContent='Dirección: '+(S.dir<0?'←':'→');
+    $('blk').textContent='Parpadeo: '+(S.blink?'sí':'no');
+    $('blk').classList.toggle('on',S.blink);
+    build();
+  }
+  $('txt').oninput=function(){S.txt=this.value;build();save()};
+  $('spd').oninput=function(){S.spd=+this.value;$('vs').textContent=S.spd;save()};
+  $('rows').oninput=function(){S.rows=+this.value;$('rs').textContent=S.rows;build();save()};
+  $('rot').onclick=function(){S.rot=!S.rot;sync();save()};
+  $('dir').onclick=function(){S.dir*=-1;sync();save()};
+  $('blk').onclick=function(){S.blink=!S.blink;sync();save()};
+  $('fs').onclick=function(){
+    var el=document.documentElement;
+    try{(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}catch(e){}
+  };
+  $('go').onclick=function(){panel.classList.add('hide');hint.classList.add('show');setTimeout(function(){hint.classList.remove('show')},2500);lock()};
+  stage.onclick=function(){panel.classList.toggle('hide')};
+
+  // Mantener pantalla encendida
+  function lock(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){})}catch(e){}}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&panel.classList.contains('hide'))lock()});
+
+  // Mapa de puntos del texto
+  var grid=null,tw=0,gap=8,W=0,H=0;
+  function build(){
+    var R=S.rows,off=document.createElement('canvas'),o=off.getContext('2d');
+    var fs=Math.round(R*0.82),f='900 '+fs+'px "Arial Black",Impact,system-ui,sans-serif';
+    o.font=f;
+    var text=(S.txt||' ').toUpperCase();
+    var w=Math.max(1,Math.ceil(o.measureText(text).width)+2);
+    off.width=w;off.height=R;
+    o=off.getContext('2d');o.font=f;o.textBaseline='alphabetic';o.fillStyle='#fff';
+    o.fillText(text,1,Math.round(R*0.8));
+    var d=o.getImageData(0,0,w,R).data;
+    grid=new Uint8Array(w*R);
+    for(var i=0;i<w*R;i++)grid[i]=d[i*4+3]>110?1:0;
+    tw=w;off.width=1;
+    pos=0;
+  }
+
+  function resize(){
+    var iw=window.innerWidth,ih=window.innerHeight,dpr=Math.min(window.devicePixelRatio||1,3);
+    W=S.rot?ih:iw;H=S.rot?iw:ih;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+    cv.style.width=W+'px';cv.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    stage.style.width=W+'px';stage.style.height=H+'px';
+    stage.style.transform=S.rot?'translateX('+iw+'px) rotate(90deg)':'none';
+  }
+  window.addEventListener('resize',resize);
+  var oldSync=sync;sync=function(){oldSync();resize()};
+
+  // Animación
+  var pos=0,last=0,t0=0;
+  function frame(t){
+    var dt=Math.min(50,t-last)/1000;last=t;
+    var R=S.rows,pitch=H/R,period=tw+gap;
+    pos=(pos+S.dir*-1*S.spd*3*dt+period*1000)%period;
+    // dir -1 = el texto se mueve hacia la izquierda
+    ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+    var visible=!S.blink||Math.floor(t/450)%2===0;
+    var cols=Math.ceil(W/pitch)+2,base=Math.floor(pos),frac=pos-base,r=pitch*0.38;
+    var offc='#1a1a1a';
+    ctx.fillStyle=offc;
+    ctx.beginPath();
+    for(var c=0;c<cols;c++){var x=(c-frac)*pitch+pitch/2;for(var y=0;y<R;y++){ctx.moveTo(x+r,y*pitch+pitch/2);ctx.arc(x,y*pitch+pitch/2,r,0,6.2832)}}
+    ctx.fill();
+    if(visible){
+      ctx.fillStyle=S.col;ctx.shadowColor=S.col;ctx.shadowBlur=pitch*0.9;
+      ctx.beginPath();
+      for(var c2=0;c2<cols;c2++){
+        var gi=(base+c2)%period;if(gi>=tw)continue;
+        var x2=(c2-frac)*pitch+pitch/2;
+        for(var y2=0;y2<R;y2++){if(grid[y2*tw+gi]){ctx.moveTo(x2+r,y2*pitch+pitch/2);ctx.arc(x2,y2*pitch+pitch/2,r,0,6.2832)}}
+      }
+      ctx.fill();ctx.shadowBlur=0;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  sync();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
