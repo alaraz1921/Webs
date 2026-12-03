@@ -18,7 +18,7 @@ export interface Financing {
   nombre: string;
   notas: string;
   importe_compra: string;
-  total_cuotas: number;
+  total_cuotas: number | null;
   fecha_inicio: string | null;
   fecha_fin: string | null;
 }
@@ -87,7 +87,10 @@ export function financingTotals(financing: Financing, payments: Payment[]) {
   return {
     paid,
     pending: new Decimal(financing.importe_compra).minus(paid),
-    installments: Math.max(0, financing.total_cuotas - payments.length),
+    installments:
+      financing.total_cuotas == null
+        ? null
+        : Math.max(0, financing.total_cuotas - payments.length),
   };
 }
 

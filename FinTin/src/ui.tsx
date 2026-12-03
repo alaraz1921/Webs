@@ -6,6 +6,8 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { Check, Trash2, X } from "lucide-react";
+
 export function Field({
   label,
   children,
@@ -100,7 +102,13 @@ export function Form({
   );
 }
 export const text = (d: FormData, k: string) => String(d.get(k) || "").trim();
-export function ConfirmDelete({ onDelete }: { onDelete: () => Promise<void> }) {
+export function ConfirmDelete({
+  onDelete,
+  compact = false,
+}: {
+  onDelete: () => Promise<void>;
+  compact?: boolean;
+}) {
   const [ask, setAsk] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -108,7 +116,13 @@ export function ConfirmDelete({ onDelete }: { onDelete: () => Promise<void> }) {
     <>
       <button
         type="button"
-        className="danger"
+        className={compact ? "danger financing-icon" : "danger"}
+        aria-label={
+          compact ? (ask ? "Confirmar eliminación" : "Eliminar") : undefined
+        }
+        title={
+          compact ? (ask ? "Confirmar eliminación" : "Eliminar") : undefined
+        }
         disabled={busy}
         onClick={async () => {
           if (!ask) {
@@ -125,11 +139,28 @@ export function ConfirmDelete({ onDelete }: { onDelete: () => Promise<void> }) {
           }
         }}
       >
-        {ask ? "Confirmar eliminación" : "Eliminar"}
+        {compact ? (
+          ask ? (
+            <Check size={14} aria-hidden="true" />
+          ) : (
+            <Trash2 size={14} aria-hidden="true" />
+          )
+        ) : ask ? (
+          "Confirmar eliminación"
+        ) : (
+          "Eliminar"
+        )}
       </button>
       {ask && (
-        <button type="button" onClick={() => setAsk(false)}>
-          Cancelar
+        <button
+          type="button"
+          className={compact ? "financing-icon" : undefined}
+          aria-label={compact ? "Cancelar eliminación" : undefined}
+          title={compact ? "Cancelar eliminación" : undefined}
+          disabled={busy}
+          onClick={() => setAsk(false)}
+        >
+          {compact ? <X size={14} aria-hidden="true" /> : "Cancelar"}
         </button>
       )}
       <ErrorBox error={error} />

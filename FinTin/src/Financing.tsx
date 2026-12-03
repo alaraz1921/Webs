@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import Decimal from "decimal.js";
 import { remove, save } from "./api";
 import {
@@ -80,7 +81,7 @@ export function FinancingPage({ uid }: { uid: string }) {
     sorting.sort,
     ({ row, totals }, key) =>
       key === "paid" || key === "pending" || key === "installments"
-        ? totals[key].toString()
+        ? totals[key]?.toString()
         : row[key],
     numeric,
   );
@@ -103,7 +104,10 @@ export function FinancingPage({ uid }: { uid: string }) {
           !error &&
           (rows.length ? (
             <div className="table-wrap">
-              <table className="compact-table" aria-label="Compras financiadas">
+              <table
+                className="compact-table financing-table financing-purchases"
+                aria-label="Compras financiadas"
+              >
                 <thead>
                   <tr>
                     {columns.map(([field, label]) => (
@@ -126,11 +130,15 @@ export function FinancingPage({ uid }: { uid: string }) {
                       onSelect={() => setSelectedId(row.id)}
                     >
                       <th scope="row">{row.nombre}</th>
-                      <td>{row.notas}</td>
                       <td>
+                        <span className="financing-note" title={row.notas}>
+                          {row.notas}
+                        </span>
+                      </td>
+                      <td className="financing-date">
                         {row.fecha_inicio ? displayDate(row.fecha_inicio) : "—"}
                       </td>
-                      <td>
+                      <td className="financing-date">
                         {row.fecha_fin ? displayDate(row.fecha_fin) : "—"}
                       </td>
                       <td className="numeric">
@@ -142,11 +150,20 @@ export function FinancingPage({ uid }: { uid: string }) {
                       <td className="numeric">
                         {moneyWithSymbol(totals.pending)}
                       </td>
-                      <td className="numeric">{row.total_cuotas}</td>
-                      <td className="numeric">{totals.installments}</td>
-                      <td>
-                        <button onClick={() => setEditor(row)}>Editar</button>
+                      <td className="numeric">{row.total_cuotas ?? "—"}</td>
+                      <td className="numeric">{totals.installments ?? "—"}</td>
+                      <td className="financing-actions">
+                        <button
+                          type="button"
+                          className="financing-icon"
+                          aria-label="Editar financiación"
+                          title="Editar financiación"
+                          onClick={() => setEditor(row)}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                        </button>
                         <ConfirmDelete
+                          compact
                           onDelete={async () => {
                             if (group.length)
                               throw new Error(
@@ -182,7 +199,10 @@ export function FinancingPage({ uid }: { uid: string }) {
         >
           {selectedPayments.length ? (
             <div className="table-wrap">
-              <table className="compact-table" aria-label="Pagos realizados">
+              <table
+                className="compact-table financing-table"
+                aria-label="Pagos realizados"
+              >
                 <thead>
                   <tr>
                     {paymentColumns.map(([field, label]) => (
@@ -200,16 +220,29 @@ export function FinancingPage({ uid }: { uid: string }) {
                 <tbody>
                   {selectedPayments.map((payment) => (
                     <tr key={payment.id}>
-                      <td>{displayDate(payment.fecha)}</td>
+                      <td className="financing-date">
+                        {displayDate(payment.fecha)}
+                      </td>
                       <td className="numeric">
                         {moneyWithSymbol(payment.importe)}
                       </td>
-                      <td>{payment.nota}</td>
                       <td>
-                        <button onClick={() => setPaymentEditor(payment)}>
-                          Editar
+                        <span className="financing-note" title={payment.nota}>
+                          {payment.nota}
+                        </span>
+                      </td>
+                      <td className="financing-actions">
+                        <button
+                          type="button"
+                          className="financing-icon"
+                          aria-label="Editar pago"
+                          title="Editar pago"
+                          onClick={() => setPaymentEditor(payment)}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
                         </button>
                         <ConfirmDelete
+                          compact
                           onDelete={async () => {
                             await remove(paymentsTable, uid, payment.id);
                             payments.refresh();
@@ -233,6 +266,7 @@ export function FinancingPage({ uid }: { uid: string }) {
           onSave={async (data) => {
             const start = text(data, "inicio");
             const end = text(data, "fin");
+            const installments = text(data, "cuotas");
             if (start && end && end < start)
               throw new Error(
                 "La fecha de fin debe ser igual o posterior a la fecha de inicio.",
@@ -244,7 +278,7 @@ export function FinancingPage({ uid }: { uid: string }) {
                 nombre: text(data, "nombre"),
                 notas: text(data, "notas"),
                 importe_compra: positiveAmount(text(data, "importe")),
-                total_cuotas: Number(text(data, "cuotas")),
+                total_cuotas: installments ? Number(installments) : null,
                 fecha_inicio: start || null,
                 fecha_fin: end || null,
               },
@@ -273,8 +307,7 @@ export function FinancingPage({ uid }: { uid: string }) {
               type="number"
               min="1"
               max="2147483647"
-              required
-              defaultValue={editor?.total_cuotas}
+              defaultValue={editor?.total_cuotas ?? ""}
             />
           </Field>
           <Field label="Notas">
@@ -284,7 +317,6 @@ export function FinancingPage({ uid }: { uid: string }) {
             <input
               name="inicio"
               type="date"
-              required={!editor}
               defaultValue={editor?.fecha_inicio ?? ""}
             />
           </Field>
@@ -292,7 +324,6 @@ export function FinancingPage({ uid }: { uid: string }) {
             <input
               name="fin"
               type="date"
-              required={!editor}
               defaultValue={editor?.fecha_fin ?? ""}
             />
           </Field>
@@ -362,7 +393,7 @@ function FinancingDetails({
         </article>
         <article className="stat">
           <span>Cuotas pendientes</span>
-          <strong>{totals.installments}</strong>
+          <strong>{totals.installments ?? "Sin indicar"}</strong>
         </article>
         <article className="stat">
           <span>Fecha de fin</span>
@@ -373,6 +404,24 @@ function FinancingDetails({
           </strong>
         </article>
       </div>
+      <dl className="contract-facts">
+        <div>
+          <dt>Fecha de inicio</dt>
+          <dd>
+            {financing.fecha_inicio
+              ? displayDate(financing.fecha_inicio)
+              : "Sin indicar"}
+          </dd>
+        </div>
+        <div>
+          <dt>Total de cuotas</dt>
+          <dd>{financing.total_cuotas ?? "Sin indicar"}</dd>
+        </div>
+        <div className="financing-full-note">
+          <dt>Notas</dt>
+          <dd>{financing.notas || "Sin notas"}</dd>
+        </div>
+      </dl>
       <figure className="financing-chart">
         <div
           className="financing-pie"

@@ -29,7 +29,17 @@ it("aísla depósitos, financiaciones y pagos y rechaza un pago enlazado a otro 
     `);
     await db.exec("RESET ROLE");
     await db.exec(migration("20261126000002_fintin_detalles_contratos.sql"));
+    await db.exec(migration("20261203000001_fintin_cuotas_opcionales.sql"));
     await db.exec("SET ROLE authenticated");
+    const newPurchase = await db.query(
+      "INSERT INTO public.fintin_financiaciones(nombre, importe_compra) VALUES ('Sin cuotas', 100) RETURNING total_cuotas, fecha_inicio, fecha_fin",
+    );
+    expect(newPurchase.rows).toEqual([
+      { total_cuotas: null, fecha_inicio: null, fecha_fin: null },
+    ]);
+    await db.exec(
+      "DELETE FROM public.fintin_financiaciones WHERE nombre='Sin cuotas'",
+    );
     expect(
       (
         await db.query(

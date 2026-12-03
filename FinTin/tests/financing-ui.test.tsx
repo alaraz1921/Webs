@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -17,13 +23,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("registra un pago en la compra elegida y actualiza sus importes y cuotas", async () => {
+function mockDialog() {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
   HTMLDialogElement.prototype.close = function () {
     this.open = false;
   };
+}
+
+it("registra un pago en la compra elegida y actualiza sus importes y cuotas", async () => {
+  mockDialog();
   const payments: Payment[] = [];
   api.list.mockImplementation(async (table) =>
     table === "financiaciones"
@@ -78,4 +88,53 @@ it("registra un pago en la compra elegida y actualiza sus importes y cuotas", as
   ).toBeTruthy();
   await user.click(screen.getByRole("rowheader", { name: "Compra A" }));
   expect(screen.queryByRole("cell", { name: "Primera cuota" })).toBeNull();
+});
+
+it("permite el alta con nombre e importe y muestra las cuotas como desconocidas", async () => {
+  mockDialog();
+  const purchases = [
+    {
+      id: "a",
+      nombre: "Existente",
+      importe_compra: "80.00",
+      total_cuotas: null,
+      notas:
+        "Nota completa de una financiación cuyo número de cuotas aún se desconoce.",
+    },
+  ];
+  api.list.mockImplementation(async (table) =>
+    table === "financiaciones" ? [...purchases] : [],
+  );
+  api.save.mockResolvedValue(undefined);
+  api.save.mockClear();
+  const user = userEvent.setup();
+  render(<FinancingPage uid="owner" />);
+  const title = await screen.findByRole("heading", {
+    name: "Detalle de Existente",
+  });
+  const detail = title.closest("section")!;
+  expect(within(detail).getByText(purchases[0].notas)).toBeTruthy();
+  expect(within(detail).getAllByText("Sin indicar")).toHaveLength(4);
+  await user.click(screen.getByRole("button", { name: "Nueva financiación" }));
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Nueva financiación" }),
+  );
+  await user.type(dialog.getByLabelText("Nombre"), "Compra nueva");
+  await user.type(dialog.getByLabelText("Importe compra (€)"), "120");
+  await user.click(dialog.getByRole("button", { name: "Guardar" }));
+  await waitFor(() =>
+    expect(api.save).toHaveBeenLastCalledWith(
+      "financiaciones",
+      "owner",
+      {
+        nombre: "Compra nueva",
+        importe_compra: "120.00",
+        notas: "",
+        total_cuotas: null,
+        fecha_inicio: null,
+        fecha_fin: null,
+      },
+      undefined,
+    ),
+  );
 });

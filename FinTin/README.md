@@ -95,6 +95,8 @@ La migración [20261126000001_fintin_depositos_financiera.sql](./supabase/migrat
 
 Para el detalle de ambas pantallas, aplica a continuación [20261126000002_fintin_detalles_contratos.sql](./supabase/migrations/20261126000002_fintin_detalles_contratos.sql). Las fechas y liquidaciones de registros anteriores quedan vacías hasta que las indiques.
 
+[20261203000001_fintin_cuotas_opcionales.sql](./supabase/migrations/20261203000001_fintin_cuotas_opcionales.sql) permite guardar financiaciones sin total de cuotas. Las dos fechas también son opcionales. Las cuotas pendientes quedan sin indicar hasta que se registre el total, aunque ya haya pagos.
+
 Depósitos calcula el vencimiento por meses naturales, ajustando al último día del mes cuando haga falta. El beneficio se estima con interés simple anual y la retención indicada (0 % si se deja el valor inicial). La liquidación se registra al recibir el abono y marca el depósito como vencido aunque el abono se haga antes de la fecha prevista. Pulsar una fila muestra el detalle y el progreso del plazo. En Financiera, al pulsar una fila se ven sus fechas, el detalle de lo pagado y pendiente y sus pagos. Cada pago cuenta como una cuota. Un importe pendiente negativo indica un pago superior al total de compra. Las cuotas pendientes se muestran como mínimo en cero. Para eliminar una compra con pagos, elimina primero esos pagos. Ambas pantallas usan euros y permiten ordenar las tablas por sus cabeceras.
 
 ## Informes e impresión

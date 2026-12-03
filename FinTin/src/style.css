@@ -1101,6 +1101,49 @@ footer {
   padding-top: 3px;
   padding-bottom: 3px;
 }
+.financing-table :is(td, th) {
+  padding: 4px 7px;
+  line-height: 1.25;
+}
+.financing-table .financing-date {
+  white-space: nowrap;
+}
+.financing-purchases thead :is(th:nth-child(8), th:nth-child(9)) {
+  width: 6ch;
+}
+.financing-purchases thead :is(th:nth-child(8), th:nth-child(9)) .sort-heading {
+  white-space: normal;
+  line-height: 1.15;
+}
+.financing-note {
+  display: block;
+  max-width: clamp(7ch, 14vw, 22ch);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.financing-full-note {
+  grid-column: 1 / -1;
+}
+.financing-full-note dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.financing-actions {
+  white-space: nowrap;
+}
+.financing-actions .error {
+  white-space: normal;
+}
+.financing-table .financing-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0 2px 0 0;
+  vertical-align: middle;
+}
 
 .sidebar[hidden] {
   display: none;
