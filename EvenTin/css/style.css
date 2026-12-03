@@ -3405,3 +3405,48 @@ body[data-palette="home"] .home-admin-link svg {
     text-transform: uppercase;
     cursor: pointer;
 }
+
+body[data-palette] :is(a, button, input, textarea, select):focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 3px;
+}
+
+body[data-palette] :is(button, input, textarea, select) {
+    border-radius: 12px;
+}
+
+body[data-palette] button,
+body[data-palette] a[class*="button"] {
+    min-height: 44px;
+}
+
+body[data-palette] :is(input, textarea, select) {
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+body[data-palette] :is(input, textarea, select):focus {
+    outline: none;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+body[data-palette] .modal-card {
+    border-radius: 22px;
+    box-shadow: 0 24px 72px rgba(27, 38, 55, 0.22);
+}
+
+body[data-palette] .table-wrap {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(27, 38, 55, 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body[data-palette] *,
+    body[data-palette] *::before,
+    body[data-palette] *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

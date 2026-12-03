@@ -649,3 +649,48 @@ h1 { margin: 0; color: #ff3f70; font-size: clamp(4rem, 14vw, 9.8rem); line-heigh
     .site-header .top-nav { margin-top: 0; }
     .option-grid { grid-template-columns: 1fr; }
 }
+
+body :is(a, button, input, textarea, select):focus-visible {
+    outline: 3px solid #174b8f;
+    outline-offset: 3px;
+}
+
+body :is(button, .btn, .top-nav a) {
+    min-height: 44px;
+}
+
+body :is(input, textarea, select) {
+    border-radius: 12px;
+}
+
+.quest-card,
+.challenge-board,
+.escape-contact-card,
+.permission-modal-box {
+    border-radius: 20px;
+}
+
+.quest-card {
+    box-shadow: 0 12px 32px rgba(24, 34, 58, 0.12);
+    transform: none;
+}
+
+.quest-card:nth-child(2),
+.quest-card:nth-child(3) {
+    transform: none;
+}
+
+.quest-card:hover {
+    transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -1,0 +1,53 @@
+:is(a, button, input, textarea, select):focus-visible {
+    outline: 3px solid #fbbf24;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 2px #0d1117;
+}
+
+button,
+.btn {
+    min-height: 44px;
+    border-radius: 12px;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+button:not(:disabled):hover,
+.btn:not(:disabled):hover {
+    transform: translateY(-1px);
+}
+
+.card,
+.detail-hero,
+.auth-card {
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+
+.input,
+.textarea {
+    min-height: 46px;
+    border-radius: 12px;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.auth-card .btn {
+    width: 100%;
+}
+
+.input:focus-visible,
+.textarea:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(255, 180, 84, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
