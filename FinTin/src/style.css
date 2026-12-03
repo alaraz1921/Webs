@@ -668,6 +668,11 @@ th {
   font-size: 10px;
   letter-spacing: 0.2px;
 }
+tbody th {
+  color: #0f172a;
+  font-size: inherit;
+  font-weight: 600;
+}
 td,
 th {
   padding: 15px 13px;
