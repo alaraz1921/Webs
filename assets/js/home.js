@@ -9,12 +9,16 @@ const CONTACT_MIN_COMPLETION_TIME_MS = 5000;
 function cerrarMenuMovil() {
     menuBtn?.classList.remove('open');
     menuList?.classList.remove('mobile-open');
+    menuBtn?.setAttribute('aria-expanded', 'false');
+    menuBtn?.setAttribute('aria-label', 'Abrir menú');
 }
 
 if (menuBtn && menuList) {
     menuBtn.addEventListener('click', () => {
-        menuBtn.classList.toggle('open');
-        menuList.classList.toggle('mobile-open');
+        const estaAbierto = menuBtn.classList.toggle('open');
+        menuList.classList.toggle('mobile-open', estaAbierto);
+        menuBtn.setAttribute('aria-expanded', String(estaAbierto));
+        menuBtn.setAttribute('aria-label', estaAbierto ? 'Cerrar menú' : 'Abrir menú');
     });
 
     menuList.querySelectorAll('a').forEach((link) => {
