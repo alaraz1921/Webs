@@ -404,53 +404,55 @@ function FinancingDetails({
           </strong>
         </article>
       </div>
-      <dl className="contract-facts">
-        <div>
-          <dt>Fecha de inicio</dt>
-          <dd>
-            {financing.fecha_inicio
-              ? displayDate(financing.fecha_inicio)
-              : "Sin indicar"}
-          </dd>
-        </div>
-        <div>
-          <dt>Total de cuotas</dt>
-          <dd>{financing.total_cuotas ?? "Sin indicar"}</dd>
-        </div>
-        <div className="financing-full-note">
-          <dt>Notas</dt>
-          <dd>{financing.notas || "Sin notas"}</dd>
-        </div>
-      </dl>
-      <figure className="financing-chart">
-        <div
-          className="financing-pie"
-          aria-hidden="true"
-          style={{
-            background: `conic-gradient(#2563eb 0% ${paidShare}%, #bfdbfe ${paidShare}% 100%)`,
-          }}
-        />
-        <figcaption>
-          <strong>
-            Total financiado: {moneyWithSymbol(financing.importe_compra)}
-          </strong>
-          <ul className="chart-legend">
-            <li>
-              <i style={{ background: "#2563eb" }} /> Pagado:{" "}
-              {moneyWithSymbol(totals.paid)}
-            </li>
-            <li>
-              <i style={{ background: "#bfdbfe" }} /> Pendiente:{" "}
-              {moneyWithSymbol(Decimal.max(0, totals.pending))}
-            </li>
-          </ul>
-          {totals.pending.lt(0) && (
-            <small>
-              Pagado de más: {moneyWithSymbol(totals.pending.abs())}
-            </small>
-          )}
-        </figcaption>
-      </figure>
+      <div className="financing-detail-body">
+        <dl className="contract-facts">
+          <div>
+            <dt>Fecha de inicio</dt>
+            <dd>
+              {financing.fecha_inicio
+                ? displayDate(financing.fecha_inicio)
+                : "Sin indicar"}
+            </dd>
+          </div>
+          <div>
+            <dt>Total de cuotas</dt>
+            <dd>{financing.total_cuotas ?? "Sin indicar"}</dd>
+          </div>
+          <div className="financing-full-note">
+            <dt>Notas</dt>
+            <dd>{financing.notas || "Sin notas"}</dd>
+          </div>
+        </dl>
+        <figure className="financing-chart">
+          <div
+            className="financing-pie"
+            aria-hidden="true"
+            style={{
+              background: `conic-gradient(#2563eb 0% ${paidShare}%, #bfdbfe ${paidShare}% 100%)`,
+            }}
+          />
+          <figcaption>
+            <strong>
+              Total financiado: {moneyWithSymbol(financing.importe_compra)}
+            </strong>
+            <ul className="chart-legend">
+              <li>
+                <i style={{ background: "#2563eb" }} /> Pagado:{" "}
+                {moneyWithSymbol(totals.paid)}
+              </li>
+              <li>
+                <i style={{ background: "#bfdbfe" }} /> Pendiente:{" "}
+                {moneyWithSymbol(Decimal.max(0, totals.pending))}
+              </li>
+            </ul>
+            {totals.pending.lt(0) && (
+              <small>
+                Pagado de más: {moneyWithSymbol(totals.pending.abs())}
+              </small>
+            )}
+          </figcaption>
+        </figure>
+      </div>
     </Panel>
   );
 }
