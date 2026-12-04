@@ -105,7 +105,7 @@ export function FinancingPage({ uid }: { uid: string }) {
           (rows.length ? (
             <div className="table-wrap">
               <table
-                className="compact-table financing-table financing-purchases"
+                className="compact-table contract-table financing-purchases"
                 aria-label="Compras financiadas"
               >
                 <thead>
@@ -135,10 +135,10 @@ export function FinancingPage({ uid }: { uid: string }) {
                           {row.notas}
                         </span>
                       </td>
-                      <td className="financing-date">
+                      <td className="contract-date">
                         {row.fecha_inicio ? displayDate(row.fecha_inicio) : "—"}
                       </td>
-                      <td className="financing-date">
+                      <td className="contract-date">
                         {row.fecha_fin ? displayDate(row.fecha_fin) : "—"}
                       </td>
                       <td className="numeric">
@@ -152,10 +152,10 @@ export function FinancingPage({ uid }: { uid: string }) {
                       </td>
                       <td className="numeric">{row.total_cuotas ?? "—"}</td>
                       <td className="numeric">{totals.installments ?? "—"}</td>
-                      <td className="financing-actions">
+                      <td className="contract-actions">
                         <button
                           type="button"
-                          className="financing-icon"
+                          className="contract-icon"
                           aria-label="Editar financiación"
                           title="Editar financiación"
                           onClick={() => setEditor(row)}
@@ -200,7 +200,7 @@ export function FinancingPage({ uid }: { uid: string }) {
           {selectedPayments.length ? (
             <div className="table-wrap">
               <table
-                className="compact-table financing-table"
+                className="compact-table contract-table"
                 aria-label="Pagos realizados"
               >
                 <thead>
@@ -220,7 +220,7 @@ export function FinancingPage({ uid }: { uid: string }) {
                 <tbody>
                   {selectedPayments.map((payment) => (
                     <tr key={payment.id}>
-                      <td className="financing-date">
+                      <td className="contract-date">
                         {displayDate(payment.fecha)}
                       </td>
                       <td className="numeric">
@@ -231,10 +231,10 @@ export function FinancingPage({ uid }: { uid: string }) {
                           {payment.nota}
                         </span>
                       </td>
-                      <td className="financing-actions">
+                      <td className="contract-actions">
                         <button
                           type="button"
-                          className="financing-icon"
+                          className="contract-icon"
                           aria-label="Editar pago"
                           title="Editar pago"
                           onClick={() => setPaymentEditor(payment)}
@@ -384,45 +384,51 @@ function FinancingDetails({
     100,
     totals.paid.div(financing.importe_compra).times(100),
   ).toNumber();
+  const amounts = [
+    ["Total de la financiación", moneyWithSymbol(financing.importe_compra)],
+    ["Importe pagado", moneyWithSymbol(totals.paid)],
+    ["Importe pendiente", moneyWithSymbol(totals.pending)],
+  ] as const;
+  const installments = [
+    ["Cuotas totales", financing.total_cuotas ?? "Sin indicar"],
+    ["Pagos realizados", payments.length],
+    ["Cuotas pendientes", totals.installments ?? "Sin indicar"],
+  ] as const;
   return (
     <Panel title={`Detalle de ${financing.nombre}`}>
-      <div className="stats contract-stats">
-        <article className="stat">
-          <span>Importe pendiente</span>
-          <strong>{moneyWithSymbol(totals.pending)}</strong>
-        </article>
-        <article className="stat">
-          <span>Cuotas pendientes</span>
-          <strong>{totals.installments ?? "Sin indicar"}</strong>
-        </article>
-        <article className="stat">
-          <span>Fecha de fin</span>
-          <strong>
-            {financing.fecha_fin
-              ? displayDate(financing.fecha_fin)
-              : "Sin indicar"}
-          </strong>
-        </article>
-      </div>
       <div className="financing-detail-body">
-        <dl className="contract-facts">
-          <div>
-            <dt>Fecha de inicio</dt>
-            <dd>
-              {financing.fecha_inicio
-                ? displayDate(financing.fecha_inicio)
-                : "Sin indicar"}
-            </dd>
-          </div>
-          <div>
-            <dt>Total de cuotas</dt>
-            <dd>{financing.total_cuotas ?? "Sin indicar"}</dd>
-          </div>
-          <div className="financing-full-note">
-            <dt>Notas</dt>
-            <dd>{financing.notas || "Sin notas"}</dd>
-          </div>
-        </dl>
+        <div className="financing-detail-data">
+          {[amounts, installments].map((row, i) => (
+            <div className="financing-stat-row" key={i}>
+              {row.map(([label, value]) => (
+                <article className="stat" key={label}>
+                  <span>{label}</span>
+                  <strong>{value}</strong>
+                </article>
+              ))}
+            </div>
+          ))}
+          <dl className="contract-facts financing-facts">
+            <div>
+              <dt>Fecha de inicio</dt>
+              <dd>
+                {financing.fecha_inicio
+                  ? displayDate(financing.fecha_inicio)
+                  : "Sin indicar"}
+              </dd>
+            </div>
+            {financing.fecha_fin && (
+              <div>
+                <dt>Fecha de fin</dt>
+                <dd>{displayDate(financing.fecha_fin)}</dd>
+              </div>
+            )}
+            <div className="financing-full-note">
+              <dt>Notas</dt>
+              <dd>{financing.notas || "Sin notas"}</dd>
+            </div>
+          </dl>
+        </div>
         <figure className="financing-chart">
           <div
             className="financing-pie"

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import { remove, save } from "./api";
 import { dateInMadrid } from "./chart-data";
 import {
@@ -31,7 +32,6 @@ const columns = [
   ["aportacion", "Aportación"],
   ["net", "Beneficio neto"],
   ["importe_liquidacion", "Liquidación"],
-  ["notas", "Notas"],
 ] as const;
 type Column = (typeof columns)[number][0];
 const numeric: Column[] = [
@@ -131,7 +131,7 @@ export function DepositsPage({ uid }: { uid: string }) {
           (visible.length ? (
             <div className="table-wrap">
               <table
-                className="compact-table"
+                className="compact-table contract-table"
                 aria-label="Depósitos a plazo fijo"
               >
                 <thead>
@@ -157,9 +157,11 @@ export function DepositsPage({ uid }: { uid: string }) {
                     >
                       <th scope="row">{row.nombre}</th>
                       <td>{row.titular}</td>
-                      <td>{displayDate(row.fecha_apertura)}</td>
+                      <td className="contract-date">
+                        {displayDate(row.fecha_apertura)}
+                      </td>
                       <td>{row.duracion_meses}</td>
-                      <td>{displayDate(maturity)}</td>
+                      <td className="contract-date">{displayDate(maturity)}</td>
                       <td className="numeric">
                         {Number(row.interes).toLocaleString("es-ES")} %
                       </td>
@@ -172,10 +174,18 @@ export function DepositsPage({ uid }: { uid: string }) {
                           ? "—"
                           : moneyWithSymbol(row.importe_liquidacion)}
                       </td>
-                      <td>{row.notas}</td>
-                      <td>
-                        <button onClick={() => setEditor(row)}>Editar</button>
+                      <td className="contract-actions">
+                        <button
+                          type="button"
+                          className="contract-icon"
+                          aria-label="Editar depósito"
+                          title="Editar depósito"
+                          onClick={() => setEditor(row)}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                        </button>
                         <ConfirmDelete
+                          compact
                           onDelete={async () => {
                             await remove(table, uid, row.id);
                             refresh();

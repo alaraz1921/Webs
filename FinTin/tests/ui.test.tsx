@@ -87,6 +87,7 @@ it("ordena los filtros y sus opciones y actualiza las sumas al filtrar", async (
     "Entidad",
     "Cuenta",
     "Moneda",
+    "Notas",
   ]);
   for (const label of ["Entidad", "Cuenta"])
     expect(
@@ -208,7 +209,11 @@ it("imprime todos los movimientos del filtro y limpia el informe tras cerrar el 
       origen: "csv",
     } satisfies Movement,
   ]);
-  const filters = { ...filtersFor(2026), search: "ficticio" };
+  const filters = {
+    ...filtersFor(2026),
+    search: "ficticio",
+    searchNote: "recordatorio",
+  };
   render(<MovementPage {...common} filters={filters} setFilters={vi.fn()} />);
   await userEvent
     .setup()
@@ -220,6 +225,7 @@ it("imprime todos los movimientos del filtro y limpia el informe tras cerrar el 
     report.querySelector(".print-title img")?.getAttribute("src"),
   ).toContain("fintin-logo.png");
   expect(report.textContent).toContain("Concepto: ficticio");
+  expect(report.textContent).toContain("Notas: recordatorio");
   expect(report.querySelectorAll("tbody tr")).toHaveLength(1);
   expect(report.textContent).toContain("12,34 €");
   window.dispatchEvent(new Event("afterprint"));

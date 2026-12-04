@@ -26,6 +26,7 @@ export const filtersFor = (year: number): Filters => ({
   kind: "",
   origin: "",
   search: "",
+  searchNote: "",
   entity: "",
   currency: "",
 });
@@ -278,6 +279,15 @@ export function MovementPage(
                   <option key={c}>{c}</option>
                 ))}
             </select>
+          </Field>
+          <Field label="Notas">
+            <input
+              aria-label="Buscar en notas"
+              type="search"
+              placeholder="Buscar en notas…"
+              value={f.searchNote}
+              onChange={(e) => change("searchNote", e.target.value)}
+            />
           </Field>
           <div className="filter-actions">
             <button
@@ -590,9 +600,10 @@ function MovementPrintReport({
         {filters.currency || "Todas"}
       </p>
       <p className="print-context">
-        Concepto: {filters.search || "Todos"} · Origen:{" "}
-        {filters.origin || "Todos"} · Tipo:{" "}
-        {filters.kind ? labels[filters.kind as Kind] : "Todos"} · Categoría:{" "}
+        Concepto: {filters.search || "Todos"} · Notas:{" "}
+        {filters.searchNote || "Todas"} · Origen: {filters.origin || "Todos"} ·
+        Tipo: {filters.kind ? labels[filters.kind as Kind] : "Todos"} ·
+        Categoría:{" "}
         {category?.nombre ||
           (filters.category === "__none" ? "Sin categoría" : "Todas")}{" "}
         · Entidad: {filters.entity || "Todas"}

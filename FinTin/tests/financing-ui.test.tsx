@@ -83,9 +83,21 @@ it("registra un pago en la compra elegida y actualiza sus importes y cuotas", as
       .slice(4, 8)
       .map((c) => c.textContent),
   ).toEqual(["40,50 €", "59,50 €", "2", "1"]);
+  const detail = screen
+    .getByRole("heading", { name: "Detalle de Compra B" })
+    .closest("section")!;
   expect(
-    screen.getByRole("heading", { name: "Detalle de Compra B" }),
-  ).toBeTruthy();
+    within(detail)
+      .getAllByRole("article")
+      .map((card) => card.textContent),
+  ).toEqual([
+    "Total de la financiación100,00 €",
+    "Importe pagado40,50 €",
+    "Importe pendiente59,50 €",
+    "Cuotas totales2",
+    "Pagos realizados1",
+    "Cuotas pendientes1",
+  ]);
   await user.click(screen.getByRole("rowheader", { name: "Compra A" }));
   expect(screen.queryByRole("cell", { name: "Primera cuota" })).toBeNull();
 });
@@ -114,7 +126,7 @@ it("permite el alta con nombre e importe y muestra las cuotas como desconocidas"
   });
   const detail = title.closest("section")!;
   expect(within(detail).getByText(purchases[0].notas)).toBeTruthy();
-  expect(within(detail).getAllByText("Sin indicar")).toHaveLength(4);
+  expect(within(detail).getAllByText("Sin indicar")).toHaveLength(3);
   await user.click(screen.getByRole("button", { name: "Nueva financiación" }));
   const dialog = within(
     screen.getByRole("dialog", { name: "Nueva financiación" }),

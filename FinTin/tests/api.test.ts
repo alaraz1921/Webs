@@ -272,6 +272,7 @@ describe("Totales de movimientos filtrados", () => {
       kind: "gasto",
       origin: "manual",
       search: "10%_",
+      searchNote: "nota_",
       entity: "Banco",
       currency: "EUR",
     };
@@ -295,6 +296,7 @@ describe("Totales de movimientos filtrados", () => {
         ["eq", "tipo_movimiento", "gasto"],
         ["eq", "origen", "manual"],
         ["ilike", "concepto", "%10\\%\\_%"],
+        ["ilike", "nota", "%nota\\_%"],
         ["in", "cuenta_id", ["a"]],
         ["range", 0, 999],
         ["range", 1000, 1999],
@@ -335,6 +337,7 @@ describe("Totales de movimientos filtrados", () => {
         kind: "",
         origin: "",
         search: "",
+        searchNote: "",
         entity: "",
         currency: "",
       },
@@ -408,6 +411,7 @@ describe("Totales de movimientos filtrados", () => {
       kind: "gasto",
       origin: "manual",
       search: "10%_",
+      searchNote: "nota%",
       entity: "Banco",
       currency: "EUR",
     };
@@ -435,6 +439,7 @@ describe("Totales de movimientos filtrados", () => {
           ["eq", "tipo_movimiento", "gasto"],
           ["eq", "origen", "manual"],
           ["ilike", "concepto", "%10\\%\\_%"],
+          ["ilike", "nota", "%nota\\%%"],
           ["in", "cuenta_id", ["a"]],
         ]),
       );

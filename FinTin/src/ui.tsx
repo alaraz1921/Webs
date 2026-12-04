@@ -116,7 +116,7 @@ export function ConfirmDelete({
     <>
       <button
         type="button"
-        className={compact ? "danger financing-icon" : "danger"}
+        className={compact ? "danger contract-icon" : "danger"}
         aria-label={
           compact ? (ask ? "Confirmar eliminación" : "Eliminar") : undefined
         }
@@ -154,7 +154,7 @@ export function ConfirmDelete({
       {ask && (
         <button
           type="button"
-          className={compact ? "financing-icon" : undefined}
+          className={compact ? "contract-icon" : undefined}
           aria-label={compact ? "Cancelar eliminación" : undefined}
           title={compact ? "Cancelar eliminación" : undefined}
           disabled={busy}

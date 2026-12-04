@@ -200,8 +200,7 @@ form > .primary {
   outline: 2px solid #2563eb;
   outline-offset: -2px;
 }
-.contract-facts,
-.contract-stats {
+.contract-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
   gap: 12px;
@@ -229,9 +228,22 @@ form > .primary {
   align-items: flex-start;
   gap: 20px;
 }
-.financing-detail-body > .contract-facts {
-  flex: 1 1 300px;
+.financing-detail-data {
+  flex: 1 1 390px;
   min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.financing-stat-row,
+.financing-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 10px;
+}
+.financing-stat-row .stat {
+  padding: 10px 12px;
+}
+.financing-facts {
   margin: 0;
 }
 .financing-chart {
@@ -1119,11 +1131,11 @@ footer {
   padding-top: 3px;
   padding-bottom: 3px;
 }
-.financing-table :is(td, th) {
+.contract-table :is(td, th) {
   padding: 4px 7px;
   line-height: 1.25;
 }
-.financing-table .financing-date {
+.contract-table .contract-date {
   white-space: nowrap;
 }
 .financing-purchases thead :is(th:nth-child(8), th:nth-child(9)) {
@@ -1140,20 +1152,17 @@ footer {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.financing-full-note {
-  grid-column: 1 / -1;
-}
 .financing-full-note dd {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.financing-actions {
+.contract-actions {
   white-space: nowrap;
 }
-.financing-actions .error {
+.contract-actions .error {
   white-space: normal;
 }
-.financing-table .financing-icon {
+.contract-table .contract-icon {
   display: inline-grid;
   place-items: center;
   width: 28px;
@@ -1651,7 +1660,11 @@ textarea {
 
 button,
 .button {
-  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
 }
 
 button:not(:where(table button)),

@@ -111,6 +111,7 @@ export interface Filters {
   kind: string;
   origin: string;
   search: string;
+  searchNote: string;
   entity: string;
   currency: string;
 }
@@ -187,6 +188,8 @@ function movementQuery(
   if (f.origin) q = q.eq("origen", f.origin);
   if (f.search)
     q = q.ilike("concepto", "%" + f.search.replace(/[%_\\]/g, "\\$&") + "%");
+  if (f.searchNote)
+    q = q.ilike("nota", "%" + f.searchNote.replace(/[%_\\]/g, "\\$&") + "%");
   if (accountIds) q = q.in("cuenta_id", accountIds);
   return q;
 }
