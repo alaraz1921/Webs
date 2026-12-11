@@ -40,55 +40,24 @@ export function navigationLinks(place) {
   return { google, waze };
 }
 
-export function isShortGoogleUrl(url) {
-  return url.hostname === "maps.app.goo.gl" || url.hostname === "goo.gl";
-}
-
-function decodeMapsValue(value) {
-  try { return decodeURIComponent(value); }
-  catch { return value; }
-}
-
-function mapsPoint(value) {
-  try { return coordinates(value); }
-  catch { return null; }
-}
-
-export function googleMapTarget(url) {
-  if (!url || isShortGoogleUrl(url)) return {};
-  const path = decodeMapsValue(url.pathname);
-  const marker = path.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/);
-  if (marker) {
-    const point = mapsPoint(marker.slice(1).join(","));
-    if (point) return { point };
-  }
-
-  const query = ["destination", "query", "q"].map(key => url.searchParams.get(key)?.trim())
-    .find(value => value && !/^place_id:/i.test(value));
-  const pathPart = url.pathname.match(/^\/maps\/(?:place|search)\/([^/]+)/)?.[1];
-  const placeName = pathPart ? decodeMapsValue(pathPart.replace(/\+/g, " ")).trim() : "";
-  for (const value of [query, placeName]) {
-    const point = value && mapsPoint(value);
-    if (point) return { point };
-  }
-  if (query && !/^[\s+\d.,-]+$/.test(query)) return { address: query };
-  if (placeName && !placeName.startsWith("@") && !/^[\s+\d.,-]+$/.test(placeName)) {
-    return { address: placeName };
-  }
-
-  const center = path.match(/\/\@(-?[\d.]+),(-?[\d.]+)(?:[,/]|$)/);
-  for (const value of [url.searchParams.get("ll"), url.searchParams.get("center"), center?.slice(1).join(",")]) {
-    const point = value && mapsPoint(value);
-    if (point) return { point };
-  }
-  return {};
-}
-
 export function mapTarget(place) {
   const point = savedCoordinates(place);
   if (point) return { point };
   if (place.direccion) return { address: place.direccion };
-  return googleMapTarget(googleUrl(place.enlace_google));
+
+  const url = googleUrl(place.enlace_google);
+  if (!url) return {};
+  const query = url.searchParams.get("query") || url.searchParams.get("q") || url.searchParams.get("destination");
+  const marker = url.pathname.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/);
+  if (marker) {
+    try { return { point: coordinates(marker.slice(1).join(",")) }; }
+    catch { /* Se puede probar la búsqueda del enlace. */ }
+  }
+  if (query && !query.startsWith("place_id:")) {
+    try { return { point: coordinates(query) }; }
+    catch { return { address: query }; }
+  }
+  return {};
 }
 
 export function searchKey(value) {
