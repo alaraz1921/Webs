@@ -97,6 +97,8 @@ export function createMapView({ onPick }) {
   const form = document.getElementById("map-search");
   const search = form.elements.query;
   const submit = document.getElementById("map-search-submit");
+  const categoryControl = document.getElementById("map-category");
+  const categoryFilter = document.getElementById("map-category-filter");
   const pick = document.getElementById("map-pick");
   const pickLabel = document.getElementById("map-pick-label");
   let map;
@@ -146,6 +148,8 @@ export function createMapView({ onPick }) {
     container.hidden = true;
     search.value = "";
     submit.disabled = true;
+    categoryControl.hidden = true;
+    categoryFilter.value = "";
     pick.disabled = true;
     setPicking(false);
   }
@@ -204,7 +208,11 @@ export function createMapView({ onPick }) {
       });
     }
 
-    for (const place of savedPlaces) {
+    const selectedCategory = categoryFilter.value;
+    const visiblePlaces = selectedCategory
+      ? savedPlaces.filter(place => place.categoria_id === selectedCategory)
+      : savedPlaces;
+    for (const place of visiblePlaces) {
       const { point, address } = mapTarget(place);
       if (point) addMarker(place, point);
       else if (address) {
@@ -214,7 +222,12 @@ export function createMapView({ onPick }) {
     }
     fitMarkers();
 
-    const total = savedPlaces.length;
+    const total = visiblePlaces.length;
+    if (selectedCategory && total === 0) {
+      notes.hidden = false;
+      notes.textContent = "Esta categoría no tiene localizaciones guardadas.";
+      return;
+    }
     notes.hidden = addresses.size === 0;
     notes.textContent = addresses.size ? "Situando localizaciones por dirección…" : "";
     let remainingAddresses = addresses.size;
@@ -243,10 +256,22 @@ export function createMapView({ onPick }) {
       : "";
   }
 
-  function setSavedPlaces(places) {
+  function setSavedPlaces(places, categories) {
     savedPlaces = places;
+    const selected = categoryFilter.value;
+    categoryFilter.replaceChildren(
+      new Option("Todas", ""),
+      ...categories.map(({ nombre, id }) => new Option(nombre, id))
+    );
+    categoryFilter.value = categories.some(category => category.id === selected) ? selected : "";
     if (savedLayer) void renderSavedPlaces();
   }
+
+  categoryFilter.onchange = () => {
+    if (!savedLayer) return;
+    autoFit = true;
+    void renderSavedPlaces();
+  };
 
   async function open(place, { missing = false } = {}) {
     close();
@@ -283,6 +308,7 @@ export function createMapView({ onPick }) {
         if (!missing) {
           autoFit = true;
           savedLayer = leafletApi.layerGroup().addTo(map);
+          categoryControl.hidden = false;
           await renderSavedPlaces();
         }
         return;

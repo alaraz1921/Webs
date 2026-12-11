@@ -78,6 +78,9 @@
         <input name="query" type="search" aria-label="Dirección o coordenadas" placeholder="Dirección o coordenadas" maxlength="500" required>
         <button id="map-search-submit" class="primary" type="submit" aria-label="Buscar en el mapa" disabled><svg aria-hidden="true"><use href="#search"/></svg></button>
       </form>
+      <label id="map-category" hidden>Categoría
+        <select id="map-category-filter"><option value="">Todas</option></select>
+      </label>
     </header>
     <div class="map-viewport">
       <div id="map" aria-label="Mapa de gpsLoc" hidden></div>

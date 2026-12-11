@@ -116,6 +116,8 @@ dialog::backdrop { background: #142a23a3; }
 .map-top > button, .map-bottom > button { flex-shrink: 0; }
 #map-search { display: flex; gap: 6px; min-width: 0; flex: 0 1 420px; }
 #map-search-submit { padding-inline: 11px; }
+#map-category { display: flex; align-items: center; flex: 0 1 232px; min-width: 100px; }
+#map-category select { flex: 1; }
 #map-pick[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); }
 #map.map-picking, #map.map-picking .leaflet-interactive { cursor: crosshair; }
 .map-bottom { border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
@@ -139,8 +141,10 @@ dialog::backdrop { background: #142a23a3; }
 
 @media (max-width: 600px) {
   .map-bar { gap: 6px; padding-inline: 8px; }
+  .map-top { flex-wrap: wrap; padding-block: max(4px, env(safe-area-inset-top)) 4px; }
   .map-top h1 { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   #map-search { flex: 1; }
+  #map-category { flex-basis: 100%; }
   .map-bottom { flex-wrap: wrap; padding-block: 4px max(4px, env(safe-area-inset-bottom)); }
 }
 

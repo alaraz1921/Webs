@@ -143,7 +143,7 @@ async function loadPlaces() {
     if (request !== loadSequence || !allowed) return false;
     categories = nextCategories;
     places = nextPlaces;
-    mapView.setSavedPlaces(places);
+    mapView.setSavedPlaces(places, categories);
     renderFilters();
     renderPlaces();
     if (categoryDialog.open) renderCategories();
@@ -204,7 +204,7 @@ function resetWorkspace() {
   places = [];
   draftController?.abort();
   syncView();
-  mapView.setSavedPlaces(places);
+  mapView.setSavedPlaces(places, categories);
   editingPlace = null;
   editingCategory = null;
   search.value = "";
