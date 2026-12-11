@@ -58,8 +58,16 @@ small { font-weight: 400; }
 .search input { padding-left: 40px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
-th, td { padding: 12px 20px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
-th { background: #f1f6fc; font-size: .8rem; color: var(--muted); }
+td { padding: 12px 20px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+th { padding: 0; }
+.table-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 th:first-child { width: 54%; }
 th:last-child { width: 1%; }
 .place-detail { margin-top: 3px; font-size: .88rem; color: var(--muted); }
@@ -101,7 +109,7 @@ dialog::backdrop { background: #152743a3; }
   .filters { padding: 12px; grid-template-columns: minmax(0, 1fr) minmax(105px, .7fr); gap: 8px; }
   .category-column { display: none; }
   .row-category { display: block; margin-top: 4px; }
-  th, td { padding: 10px 8px; }
+  td { padding: 10px 8px; }
   tbody td { vertical-align: top; }
   .row-menu-toggle { display: inline-flex; }
   .row-actions { display: none; }
