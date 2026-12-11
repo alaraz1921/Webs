@@ -53,6 +53,7 @@ function element(tag, value = "", className = "") {
 function svgIcon(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   const use = document.createElementNS(svg.namespaceURI, "use");
+  svg.classList.add("ui-icon");
   svg.setAttribute("aria-hidden", "true");
   use.setAttribute("href", "#" + name);
   svg.append(use);

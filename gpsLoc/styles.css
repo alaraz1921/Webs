@@ -18,7 +18,7 @@ button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .48; }
 :focus-visible { outline: 3px solid #347d62; outline-offset: 3px; }
 a { color: var(--accent); }
-svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.ui-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .wrap { width: min(1056px, calc(100% - 48px)); margin-inline: auto; }
 .topbar { background: var(--surface); border-bottom: 1px solid var(--border); }
 .topbar-content { min-height: 73px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }

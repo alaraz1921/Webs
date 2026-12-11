@@ -48,14 +48,14 @@
     <section id="workspace" aria-label="Tus localizaciones guardadas" hidden>
       <div class="page-heading">
         <div class="actions">
-          <button id="open-map" class="secondary" type="button"><svg aria-hidden="true"><use href="#map-icon"/></svg>Mapa</button>
+          <button id="open-map" class="secondary" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#map-icon"/></svg>Mapa</button>
           <button id="manage-categories" class="secondary" type="button">Categorías</button>
-          <button id="add-place" class="primary" type="button"><svg aria-hidden="true"><use href="#plus"/></svg>Nueva localización</button>
+          <button id="add-place" class="primary" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#plus"/></svg>Nueva localización</button>
         </div>
       </div>
       <div class="panel places">
         <div class="filters">
-          <label>Buscar por nombre<span class="search"><svg aria-hidden="true"><use href="#search"/></svg><input id="search-input" type="search" placeholder="Ej. Hotel" autocomplete="off"></span></label>
+          <label>Buscar por nombre<span class="search"><svg class="ui-icon" aria-hidden="true"><use href="#search"/></svg><input id="search-input" type="search" placeholder="Ej. Hotel" autocomplete="off"></span></label>
           <label>Categoría<select id="category-filter"><option value="">Todas</option></select></label>
         </div>
         <p id="list-error" class="error" role="alert" hidden></p>
@@ -77,7 +77,7 @@
       <h1 id="map-title">Mapa</h1>
       <form id="map-search" role="search" aria-label="Buscar en el mapa">
         <input name="query" type="search" aria-label="Dirección o coordenadas" placeholder="Dirección o coordenadas" maxlength="500" required>
-        <button id="map-search-submit" class="primary" type="submit" aria-label="Buscar en el mapa" disabled><svg aria-hidden="true"><use href="#search"/></svg></button>
+        <button id="map-search-submit" class="primary" type="submit" aria-label="Buscar en el mapa" disabled><svg class="ui-icon" aria-hidden="true"><use href="#search"/></svg></button>
       </form>
       <label id="map-category" hidden>Categoría
         <select id="map-category-filter"><option value="">Todas</option></select>
@@ -93,8 +93,8 @@
     </div>
     <footer class="map-bar map-bottom">
       <div class="actions">
-        <button id="map-pick" class="secondary" type="button" aria-pressed="false" disabled><svg aria-hidden="true"><use href="#plus"/></svg><span id="map-pick-label">Añadir localización</span></button>
-        <button id="map-locate" class="secondary" type="button" disabled><svg aria-hidden="true"><use href="#locate"/></svg>Mi ubicación</button>
+        <button id="map-pick" class="secondary" type="button" aria-pressed="false" disabled><svg class="ui-icon" aria-hidden="true"><use href="#plus"/></svg><span id="map-pick-label">Añadir localización</span></button>
+        <button id="map-locate" class="secondary" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="#locate"/></svg>Mi ubicación</button>
       </div>
       <p id="map-notes" class="muted" hidden></p>
     </footer>
