@@ -143,6 +143,7 @@ async function loadPlaces() {
     if (request !== loadSequence || !allowed) return false;
     categories = nextCategories;
     places = nextPlaces;
+    mapView.setSavedPlaces(places);
     renderFilters();
     renderPlaces();
     if (categoryDialog.open) renderCategories();
@@ -165,7 +166,7 @@ function syncView() {
     const id = params.get("id");
     const place = id ? places.find(item => item.id === id) : null;
     document.title = (place?.nombre || "Mapa") + " · gpsLoc";
-    void mapView.open(place, Boolean(id && !place));
+    void mapView.open(place, { missing: Boolean(id && !place) });
     byId("map-back").focus({ preventScroll: true });
   } else {
     document.title = "gpsLoc";
@@ -203,6 +204,7 @@ function resetWorkspace() {
   places = [];
   draftController?.abort();
   syncView();
+  mapView.setSavedPlaces(places);
   editingPlace = null;
   editingCategory = null;
   search.value = "";

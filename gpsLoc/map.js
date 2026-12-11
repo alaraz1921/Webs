@@ -1,4 +1,4 @@
-import { coordinates, mapTarget } from "./places.js";
+import { coordinates, mapTarget, navigationLinks } from "./places.js";
 
 const leafletUrl = "https://unpkg.com/leaflet@1.9.4/dist/";
 const geocoderUrl = "https://photon.komoot.io/";
@@ -60,6 +60,35 @@ export async function reverseAddress([lat, lng], signal) {
   return [...new Set([streetAddress || name, locality, state, country].filter(Boolean))].join(", ").slice(0, 500);
 }
 
+function mapPosition([lat, lng]) {
+  return [Math.max(-85.05112878, Math.min(85.05112878, lat)), lng];
+}
+
+function popupEntry(place, point) {
+  const entry = document.createElement("section");
+  const heading = document.createElement("h2");
+  heading.textContent = place.nombre;
+  const actions = document.createElement("div");
+  actions.className = "actions";
+  const { google, waze } = navigationLinks(place);
+  const links = [
+    ["Google Maps", google],
+    ["Waze", waze || navigationLinks({ latitud: point[0], longitud: point[1] }).waze]
+  ];
+  for (const [label, url] of links) {
+    if (!url) continue;
+    const link = document.createElement("a");
+    link.className = "secondary";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+    actions.append(link);
+  }
+  entry.append(heading, actions);
+  return entry;
+}
+
 export function createMapView({ onPick }) {
   const container = document.getElementById("map");
   const title = document.getElementById("map-title");
@@ -75,6 +104,18 @@ export function createMapView({ onPick }) {
   let marker;
   let pending;
   let selecting = false;
+  let savedPlaces = [];
+  let savedLayer;
+  let savedRequest;
+  let autoFit = false;
+
+  function stopAutoFit() {
+    autoFit = false;
+  }
+
+  for (const event of ["pointerdown", "wheel", "keydown"]) {
+    container.addEventListener(event, stopAutoFit, { passive: true });
+  }
 
   function message(value) {
     status.textContent = value;
@@ -97,6 +138,8 @@ export function createMapView({ onPick }) {
 
   function close() {
     pending?.abort();
+    savedRequest?.abort();
+    savedLayer = null;
     map?.remove();
     map = null;
     marker = null;
@@ -108,8 +151,7 @@ export function createMapView({ onPick }) {
   }
 
   function mark(point, label) {
-    const [lat, lng] = point;
-    const position = [Math.max(-85.05112878, Math.min(85.05112878, lat)), lng];
+    const position = mapPosition(point);
     marker?.remove();
     marker = leafletApi.circleMarker(position, { radius: 8, color: "#fff", weight: 3, fillColor: "#205843", fillOpacity: 1 })
       .addTo(map);
@@ -121,7 +163,92 @@ export function createMapView({ onPick }) {
     return position;
   }
 
-  async function open(place, missing = false) {
+  async function renderSavedPlaces() {
+    savedRequest?.abort();
+    savedRequest = new AbortController();
+    const { signal } = savedRequest;
+    const layer = savedLayer;
+    layer.clearLayers();
+    const groups = new Map();
+    const addresses = new Map();
+    const icon = leafletApi.divIcon({ className: "saved-map-marker", iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -26] });
+    let shown = 0;
+
+    function addMarker(place, point) {
+      const position = mapPosition(point);
+      const key = position.join(",");
+      let group = groups.get(key);
+      if (!group) {
+        const popup = document.createElement("div");
+        popup.className = "saved-place-popup";
+        const pin = leafletApi.marker(position, { icon, title: place.nombre, alt: place.nombre })
+          .bindPopup(popup, { maxHeight: 250 }).addTo(layer);
+        group = { pin, position, popup };
+        groups.set(key, group);
+      }
+      group.popup.append(popupEntry(place, point));
+      if (group.popup.childElementCount > 1) {
+        const label = group.popup.childElementCount + " localizaciones guardadas aquí";
+        const element = group.pin.getElement();
+        element.title = label;
+        element.setAttribute("aria-label", label);
+        if (group.pin.isPopupOpen()) group.pin.getPopup().update();
+      }
+      shown++;
+    }
+
+    function fitMarkers() {
+      if (!autoFit || !groups.size) return;
+      map.fitBounds([...groups.values()].map(group => group.position), {
+        maxZoom: 16, padding: [40, 40], animate: false
+      });
+    }
+
+    for (const place of savedPlaces) {
+      const { point, address } = mapTarget(place);
+      if (point) addMarker(place, point);
+      else if (address) {
+        if (!addresses.has(address)) addresses.set(address, []);
+        addresses.get(address).push(place);
+      }
+    }
+    fitMarkers();
+
+    const total = savedPlaces.length;
+    notes.hidden = addresses.size === 0;
+    notes.textContent = addresses.size ? "Situando localizaciones por dirección…" : "";
+    let remainingAddresses = addresses.size;
+    for (const [address, places] of addresses) {
+      let result;
+      try {
+        result = await findAddress(address, signal);
+      } catch {
+        break;
+      }
+      if (signal.aborted) return;
+      if (result?.point) {
+        for (const place of places) addMarker(place, result.point);
+        fitMarkers();
+      }
+      if (--remainingAddresses > 0) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        if (signal.aborted) return;
+      }
+    }
+    if (signal.aborted) return;
+    const unavailable = total - shown;
+    notes.hidden = unavailable === 0;
+    notes.textContent = unavailable
+      ? (unavailable === 1 ? "1 localización sin ubicar" : unavailable + " localizaciones sin ubicar")
+      : "";
+  }
+
+  function setSavedPlaces(places) {
+    savedPlaces = places;
+    if (savedLayer) void renderSavedPlaces();
+  }
+
+  async function open(place, { missing = false } = {}) {
     close();
     const signal = nextRequest();
     const name = place?.nombre || "Mapa";
@@ -153,6 +280,11 @@ export function createMapView({ onPick }) {
       pick.disabled = false;
       if (!place) {
         message(missing ? "La localización no está disponible para esta cuenta." : "");
+        if (!missing) {
+          autoFit = true;
+          savedLayer = leafletApi.layerGroup().addTo(map);
+          await renderSavedPlaces();
+        }
         return;
       }
       const target = mapTarget(place);
@@ -172,7 +304,11 @@ export function createMapView({ onPick }) {
 
   pick.onclick = () => {
     if (!map) return;
-    if (!selecting) pending?.abort();
+    stopAutoFit();
+    if (!selecting) {
+      pending?.abort();
+      map.closePopup();
+    }
     setPicking(!selecting);
   };
 
@@ -180,6 +316,7 @@ export function createMapView({ onPick }) {
     event.preventDefault();
     const query = search.value.trim();
     if (!map || !query) return;
+    stopAutoFit();
     const signal = nextRequest();
     setPicking(false);
     try {
@@ -197,5 +334,5 @@ export function createMapView({ onPick }) {
       if (!signal.aborted) message(error.name === "TimeoutError" ? "La búsqueda tardó demasiado." : error.message);
     }
   };
-  return { open, close };
+  return { open, close, setSavedPlaces };
 }
