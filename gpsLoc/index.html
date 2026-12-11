@@ -32,11 +32,10 @@
     </div>
   </header>
 
-  <main class="wrap">
+  <main id="home" class="wrap">
     <p id="status" role="status">Comprobando sesión…</p>
-    <section id="access" class="access panel" aria-labelledby="access-title" hidden>
+    <section id="access" class="access panel" aria-label="Acceso a gpsLoc" hidden>
       <img src="icon-192.png" alt="" width="58" height="58">
-      <h1 id="access-title">Iniciar sesión</h1>
       <form id="login">
         <label>Correo electrónico<input name="email" type="email" autocomplete="username" required></label>
         <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
@@ -45,10 +44,10 @@
       </form>
     </section>
 
-    <section id="workspace" aria-labelledby="places-title" hidden>
+    <section id="workspace" aria-label="Tus localizaciones guardadas" hidden>
       <div class="page-heading">
-        <div><h1 id="places-title">Localizaciones</h1><p class="muted">Tus sitios favoritos, listos para abrir en el mapa.</p></div>
         <div class="actions">
+          <button id="open-map" class="secondary" type="button"><svg aria-hidden="true"><use href="#map-icon"/></svg>Mapa</button>
           <button id="manage-categories" class="secondary" type="button">Categorías</button>
           <button id="add-place" class="primary" type="button"><svg aria-hidden="true"><use href="#plus"/></svg>Nueva localización</button>
         </div>
@@ -71,13 +70,33 @@
     </section>
   </main>
 
+  <section id="map-view" class="map-page" aria-labelledby="map-title" hidden>
+    <header class="map-bar map-top">
+      <button id="map-back" class="secondary" type="button" aria-label="Volver a la pantalla principal"><span aria-hidden="true">←</span> Volver</button>
+      <h1 id="map-title">Mapa</h1>
+      <form id="map-search" role="search" aria-label="Buscar en el mapa">
+        <input name="query" type="search" aria-label="Dirección o coordenadas" placeholder="Dirección o coordenadas" maxlength="500" required>
+        <button id="map-search-submit" class="primary" type="submit" aria-label="Buscar en el mapa" disabled><svg aria-hidden="true"><use href="#search"/></svg></button>
+      </form>
+    </header>
+    <div class="map-viewport">
+      <div id="map" aria-label="Mapa de gpsLoc" hidden></div>
+      <p id="map-status" role="status" hidden></p>
+    </div>
+    <footer class="map-bar map-bottom">
+      <button id="map-pick" class="secondary" type="button" aria-pressed="false" disabled><svg aria-hidden="true"><use href="#plus"/></svg><span id="map-pick-label">Añadir localización</span></button>
+      <p id="map-notes" class="muted" hidden></p>
+    </footer>
+  </section>
+
   <dialog id="place-dialog" aria-labelledby="place-title">
     <form id="place-form">
       <header class="dialog-heading"><h2 id="place-title">Nueva localización</h2><button class="close" type="button" data-close aria-label="Cerrar">×</button></header>
       <label>Nombre<input name="nombre" maxlength="160" required></label>
       <label>Categoría<select name="categoria_id" required></select></label>
+      <button id="new-category-for-place" class="secondary" type="button" hidden>Crear categoría</button>
       <label>Coordenadas<input name="coordenadas" placeholder="37.191015693774055, -5.761712696037696" aria-describedby="coordinate-help" spellcheck="false"><small id="coordinate-help">Latitud y longitud separadas por coma, con punto decimal.</small></label>
-      <label>Dirección<input name="direccion" maxlength="500" autocomplete="off"></label>
+      <label>Dirección<input name="direccion" maxlength="500" autocomplete="off" aria-describedby="address-status"><small id="address-status" role="status" hidden></small></label>
       <label>Enlace de Google Maps<input name="enlace_google" type="url" maxlength="2048" placeholder="https://maps.app.goo.gl/…"></label>
       <label>Notas<textarea name="notas" rows="3" maxlength="5000"></textarea></label>
       <p class="error" role="alert" hidden></p>

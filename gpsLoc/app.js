@@ -1,5 +1,6 @@
 import { db, clearSession, remainingTime, startedKey } from "./auth.js";
 import { coordinates, googleUrl, navigationLinks, savedCoordinates, searchKey } from "./places.js";
+import { createMapView, reverseAddress } from "./map.js";
 
 const byId = id => document.getElementById(id);
 const status = byId("status");
@@ -26,7 +27,9 @@ let categories = [];
 let places = [];
 let editingPlace = null;
 let editingCategory = null;
-let resumeNewPlace = false;
+let draftController;
+let addressLookup;
+const mapView = createMapView({ onPick: point => openPlace(null, point) });
 
 function notice(node, message) {
   node.textContent = message;
@@ -100,7 +103,7 @@ function renderPlaces() {
     actions.append(
       iconAction("Abrir en Google Maps", "pin", google),
       iconAction("Abrir en Waze", "waze", waze),
-      iconAction("Ver en el mapa de gpsLoc", "map-icon", "./map.html?" + new URLSearchParams({ id: place.id })),
+      iconAction("Ver en el mapa de gpsLoc", "map-icon", () => openMap(place.id)),
       iconAction("Editar localización", "edit", () => openPlace(place))
     );
     actionCell.append(actions);
@@ -152,12 +155,54 @@ async function loadPlaces() {
   }
 }
 
+function syncView() {
+  const params = new URLSearchParams(location.search);
+  const showingMap = allowed && params.get("map") === "1";
+  document.body.classList.toggle("showing-map", showingMap);
+  byId("map-view").hidden = !showingMap;
+
+  if (showingMap) {
+    const id = params.get("id");
+    const place = id ? places.find(item => item.id === id) : null;
+    document.title = (place?.nombre || "Mapa") + " · gpsLoc";
+    void mapView.open(place, Boolean(id && !place));
+    byId("map-back").focus({ preventScroll: true });
+  } else {
+    document.title = "gpsLoc";
+    mapView.close();
+  }
+}
+
+function openMap(id = null) {
+  if (!allowed) return;
+  const url = new URL(location.href);
+  url.searchParams.set("map", "1");
+  if (id) url.searchParams.set("id", id);
+  else url.searchParams.delete("id");
+  history.pushState({ gpsLocMap: true }, "", url);
+  syncView();
+}
+
+function returnToList() {
+  if (history.state?.gpsLocMap) {
+    history.back();
+    return;
+  }
+  const url = new URL(location.href);
+  url.searchParams.delete("map");
+  url.searchParams.delete("id");
+  history.replaceState(null, "", url);
+  syncView();
+  byId("open-map").focus({ preventScroll: true });
+}
+
 function resetWorkspace() {
   allowed = false;
   loadSequence++;
   categories = [];
   places = [];
-  resumeNewPlace = false;
+  draftController?.abort();
+  syncView();
   editingPlace = null;
   editingCategory = null;
   search.value = "";
@@ -215,6 +260,7 @@ async function setSession(session) {
     workspace.hidden = false;
     byId("list-summary").textContent = "Cargando localizaciones…";
     await loadPlaces();
+    if (allowed && userId === nextId && !document.body.classList.contains("showing-map")) syncView();
   } catch (error) {
     if (request !== authSequence) return;
     resetWorkspace();
@@ -241,30 +287,64 @@ async function submit(form, operation) {
   }
 }
 
-function openPlace(place = null) {
-  if (!allowed) return;
-  if (!place && !categories.length) {
-    openCategories(true);
-    return;
+function populatePlaceCategories(selected) {
+  const field = placeForm.elements.categoria_id;
+  field.replaceChildren(
+    new Option("Selecciona una categoría", ""),
+    ...categories.map(category => new Option(category.nombre, category.id))
+  );
+  field.value = selected;
+  byId("new-category-for-place").hidden = categories.length > 0;
+}
+
+async function fillAddress(point) {
+  const { direccion, coordenadas } = placeForm.elements;
+  const addressStatus = byId("address-status");
+  const controller = new AbortController();
+  const { signal } = controller;
+  draftController = controller;
+  const cancelLookup = () => {
+    controller.abort();
+    notice(addressStatus, "");
+  };
+  direccion.addEventListener("input", cancelLookup, { signal });
+  coordenadas.addEventListener("input", cancelLookup, { signal });
+  notice(addressStatus, "Buscando una dirección para este punto…");
+  try {
+    const address = await reverseAddress(point, signal);
+    if (!placeDialog.open || signal.aborted) return;
+    if (address) direccion.value = address;
+    notice(addressStatus, address ? "" : "Puedes escribir la dirección si la conoces.");
+  } catch {
+    if (placeDialog.open && !signal.aborted) notice(addressStatus, "No se encontró una dirección automática. Puedes escribirla.");
+  } finally {
+    controller.abort();
   }
+}
+
+function openPlace(place = null, point = null) {
+  if (!allowed || placeDialog.open) return;
+  draftController?.abort();
+  addressLookup = null;
+  notice(byId("address-status"), "");
   editingPlace = place?.id ?? null;
   placeForm.reset();
   formError(placeForm, "");
   byId("place-title").textContent = place ? "Editar localización" : "Nueva localización";
   byId("delete-place").hidden = !place;
   const fields = placeForm.elements;
-  fields.categoria_id.replaceChildren(
-    new Option("Selecciona una categoría", ""),
-    ...categories.map(category => new Option(category.nombre, category.id))
-  );
-  fields.categoria_id.value = place?.categoria_id || filter.value || (categories.length === 1 ? categories[0].id : "");
+  populatePlaceCategories(place?.categoria_id || filter.value || (categories.length === 1 ? categories[0].id : ""));
   for (const key of ["nombre", "direccion", "enlace_google", "notas"]) fields[key].value = place?.[key] ?? "";
-  fields.coordenadas.value = place ? savedCoordinates(place)?.join(", ") ?? "" : "";
+  fields.coordenadas.value = (point ?? (place && savedCoordinates(place)))?.join(", ") ?? "";
   placeDialog.showModal();
   fields.nombre.focus();
+  if (point) addressLookup = fillAddress(point);
 }
 
 async function savePlace() {
+  const owner = userId;
+  if (addressLookup) await addressLookup;
+  if (!placeDialog.open || !allowed || owner !== userId) return;
   const data = new FormData(placeForm);
   const nombre = data.get("nombre").trim();
   if (!nombre) throw new Error("Introduce un nombre para la localización.");
@@ -322,8 +402,7 @@ function renderCategories() {
   }
 }
 
-function openCategories(forNewPlace = false) {
-  resumeNewPlace = forNewPlace;
+function openCategories() {
   resetCategoryForm();
   renderCategories();
   categoryDialog.showModal();
@@ -334,15 +413,18 @@ async function saveCategory() {
   const nombre = categoryForm.elements.nombre.value.trim();
   if (!nombre) throw new Error("Introduce un nombre para la categoría.");
   const table = db.from("gps_categorias");
-  const change = editingCategory ? table.update({ nombre }).eq("id", editingCategory) : table.insert({ nombre });
-  checked(await change.select("id").single());
-  resetCategoryForm();
-  const refreshed = await loadPlaces();
-  if (refreshed && resumeNewPlace && categoryDialog.open) {
-    resumeNewPlace = false;
+  const editing = editingCategory;
+  const change = editing ? table.update({ nombre }).eq("id", editing) : table.insert({ nombre });
+  const saved = checked(await change.select("id,nombre").single());
+  if (!editing && placeDialog.open && categoryDialog.open) {
+    categories = [...categories.filter(category => category.id !== saved.id), saved]
+      .sort((a, b) => collator.compare(a.nombre, b.nombre));
+    populatePlaceCategories(saved.id);
     categoryDialog.close();
-    openPlace();
+    placeForm.elements.categoria_id.focus();
   }
+  resetCategoryForm();
+  await loadPlaces();
 }
 
 search.addEventListener("input", renderPlaces);
@@ -359,7 +441,16 @@ for (const [dialog, form] of [[placeDialog, placeForm], [categoryDialog, categor
     if (form.dataset.busy) event.preventDefault();
   });
 }
-categoryDialog.addEventListener("close", () => { if (!categoryDialog.open) resumeNewPlace = false; });
+byId("new-category-for-place").onclick = () => openCategories();
+byId("open-map").onclick = () => openMap();
+byId("map-back").onclick = returnToList;
+window.addEventListener("popstate", () => {
+  document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
+  draftController?.abort();
+  syncView();
+  if (allowed && byId("map-view").hidden) byId("open-map").focus({ preventScroll: true });
+});
+placeDialog.addEventListener("close", () => { if (!placeDialog.open) draftController?.abort(); });
 placeForm.onsubmit = event => {
   event.preventDefault();
   void submit(placeForm, savePlace);
