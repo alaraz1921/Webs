@@ -140,6 +140,26 @@ dialog::backdrop { background: #142a23a3; }
   box-shadow: 0 2px 8px #172a2326;
 }
 
+#map-legend {
+  position: absolute;
+  z-index: 900;
+  inset-inline-start: 10px;
+  inset-block-end: 22px;
+  width: max-content;
+  max-width: min(220px, calc(100% - 20px));
+  max-height: min(26dvh, 200px);
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px #172a2326;
+  font-size: .82rem;
+}
+#map-legend h2 { margin-bottom: 5px; font-size: .9rem; }
+#map-legend ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+#map-legend li { display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+
 @media (max-width: 600px) {
   .map-bar { gap: 6px; padding-inline: 8px; }
   .map-top { flex-wrap: wrap; padding-block: max(4px, env(safe-area-inset-top)) 4px; }
@@ -170,7 +190,7 @@ dialog::backdrop { background: #142a23a3; }
 }
 .saved-place-popup h2 { margin: 0 0 8px; padding-right: 10px; font-size: 1rem; }
 .saved-place-category { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--muted); }
-.saved-place-category::before {
+.saved-place-category::before, #map-legend li::before {
   content: "";
   flex: 0 0 9px;
   height: 9px;

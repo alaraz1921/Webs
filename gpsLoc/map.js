@@ -132,6 +132,8 @@ export function createMapView({ onPick, onEdit }) {
   const submit = document.getElementById("map-search-submit");
   const categoryControl = document.getElementById("map-category");
   const categoryFilter = document.getElementById("map-category-filter");
+  const legend = document.getElementById("map-legend");
+  const legendCategories = document.getElementById("map-legend-categories");
   const pick = document.getElementById("map-pick");
   const locate = document.getElementById("map-locate");
   const pickLabel = document.getElementById("map-pick-label");
@@ -191,6 +193,7 @@ export function createMapView({ onPick, onEdit }) {
     search.value = "";
     submit.disabled = true;
     categoryControl.hidden = true;
+    legend.hidden = true;
     categoryFilter.value = "";
     pick.disabled = true;
     locate.disabled = true;
@@ -258,6 +261,7 @@ export function createMapView({ onPick, onEdit }) {
     }
 
     const selectedCategory = categoryFilter.value;
+    legend.hidden = Boolean(selectedCategory) || markerCategories.size === 0;
     const visiblePlaces = selectedCategory
       ? savedPlaces.filter(place => place.categoria_id === selectedCategory)
       : savedPlaces;
@@ -311,6 +315,13 @@ export function createMapView({ onPick, onEdit }) {
     markerCategories = new Map(categoriesById.map(({ id, nombre }, index) =>
       [id, { name: nombre, color: categoryColor(index) }]
     ));
+    legendCategories.replaceChildren(...categories.map(({ id }) => {
+      const { name, color } = markerCategories.get(id);
+      const item = document.createElement("li");
+      item.textContent = name;
+      item.style.setProperty("--saved-marker-fill", color);
+      return item;
+    }));
     const selected = categoryFilter.value;
     categoryFilter.replaceChildren(
       new Option("Todas", ""),
