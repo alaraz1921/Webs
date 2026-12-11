@@ -1,4 +1,5 @@
 import { coordinates, mapTarget, navigationLinks } from "./places.js";
+import { createCoordinateCopy } from "./coordinate-copy.js";
 
 const leafletUrl = "https://unpkg.com/leaflet@1.9.4/dist/";
 const geocoderUrl = "https://photon.komoot.io/";
@@ -48,7 +49,7 @@ async function lookup(path, query, signal) {
   return match;
 }
 
-async function findAddress(query, signal) {
+export async function findAddress(query, signal = new AbortController().signal) {
   const match = await lookup("api/", { q: query }, signal);
   if (!match) return null;
   const [lng, lat] = match.geometry.coordinates;
@@ -82,39 +83,6 @@ function markerFill(colors) {
   return "conic-gradient(" + stops.join(", ") + ")";
 }
 
-function copyCoordinatesControls(point) {
-  const text = point.join(", ");
-  const copy = document.createElement("button");
-  copy.type = "button";
-  copy.className = "secondary";
-  copy.textContent = "Copiar coordenadas";
-  const status = document.createElement("p");
-  status.className = "saved-place-copy-status";
-  status.setAttribute("role", "status");
-  const field = document.createElement("input");
-  field.className = "saved-place-coordinates";
-  field.type = "text";
-  field.value = text;
-  field.readOnly = true;
-  field.setAttribute("aria-label", "Coordenadas para copiar");
-  field.hidden = true;
-
-  copy.onclick = async () => {
-    status.textContent = "";
-    try {
-      await navigator.clipboard.writeText(text);
-      field.hidden = true;
-      status.textContent = "Coordenadas copiadas.";
-    } catch {
-      status.textContent = "No se pudieron copiar automáticamente. Puedes copiarlas desde el campo.";
-      field.hidden = false;
-      field.focus();
-      field.select();
-    }
-  };
-  return { copy, status, field };
-}
-
 function popupEntry(place, point, category, editPlace) {
   const entry = document.createElement("section");
   const heading = document.createElement("h2");
@@ -142,8 +110,13 @@ function popupEntry(place, point, category, editPlace) {
   edit.textContent = "Editar";
   edit.setAttribute("aria-label", "Editar " + place.nombre);
   edit.onclick = () => editPlace(place);
-  const { copy, status, field } = copyCoordinatesControls(point);
-  actions.append(edit, copy);
+  const { copy, feedback } = createCoordinateCopy(point);
+  const copyButton = document.createElement("button");
+  copyButton.type = "button";
+  copyButton.className = "secondary";
+  copyButton.textContent = "Copiar coordenadas";
+  copyButton.onclick = copy;
+  actions.append(edit, copyButton);
   entry.append(heading);
   if (category) {
     const label = document.createElement("div");
@@ -152,7 +125,7 @@ function popupEntry(place, point, category, editPlace) {
     label.style.setProperty("--saved-marker-fill", category.color);
     entry.append(label);
   }
-  entry.append(actions, status, field);
+  entry.append(actions, feedback);
   return entry;
 }
 

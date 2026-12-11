@@ -1,6 +1,7 @@
 import { db, clearSession, remainingTime, startedKey } from "./auth.js";
-import { coordinates, googleUrl, navigationLinks, savedCoordinates, searchKey } from "./places.js";
-import { createMapView, reverseAddress } from "./map.js";
+import { coordinates, googleUrl, mapTarget, navigationLinks, savedCoordinates, searchKey } from "./places.js";
+import { createMapView, findAddress, reverseAddress } from "./map.js";
+import { createCoordinateCopy } from "./coordinate-copy.js";
 
 const byId = id => document.getElementById(id);
 const status = byId("status");
@@ -120,10 +121,17 @@ function renderPlaces() {
     const actionCell = element("td");
     const actions = element("div", "", "row-actions");
     const { google, waze } = navigationLinks(place);
+    const { point, address } = mapTarget(place);
+    const resolvePoint = address ? async () => (await findAddress(address))?.point : null;
+    const { copy, feedback } = createCoordinateCopy(point, resolvePoint);
+    const copyButton = iconAction("Copiar coordenadas", "copy", copy);
+    if (!copy) copyButton.title = "Esta localización no tiene coordenadas ni dirección disponibles.";
+    if (feedback) nameCell.append(feedback);
     actions.append(
       iconAction("Abrir en Google Maps", "pin", google),
       iconAction("Abrir en Waze", "waze", waze),
       iconAction("Ver en el mapa de gpsLoc", "map-icon", () => openMap(place.id)),
+      copyButton,
       iconAction("Editar localización", "edit", () => openPlace(place))
     );
     actionCell.append(actions);

@@ -201,9 +201,9 @@ dialog::backdrop { background: #152743a3; }
 }
 .saved-place-popup section + section { margin-top: 12px; }
 #map .saved-place-popup .secondary { color: var(--accent); font-size: .85rem; }
-#map .saved-place-copy-status { margin: 6px 0 0; color: var(--muted); }
-#map .saved-place-copy-status:empty { margin: 0; }
-.saved-place-coordinates { margin-top: 5px; font-size: .85rem; }
+.coordinate-copy-status, #map .coordinate-copy-status { margin: 6px 0 0; color: var(--muted); font-size: .85rem; }
+.coordinate-copy-status:empty, #map .coordinate-copy-status:empty { margin: 0; }
+.coordinate-copy-value { margin-top: 5px; font-size: .85rem; }
 #map.map-picking .saved-map-marker { pointer-events: none; }
 
 .current-map-marker {
