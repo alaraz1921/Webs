@@ -91,7 +91,7 @@ function iconAction(label, icon, action) {
   }
   node.title = label;
   node.setAttribute("aria-label", label);
-  node.append(svgIcon(icon));
+  node.append(svgIcon(icon), element("span", label, "icon-label"));
   return node;
 }
 
@@ -134,7 +134,23 @@ function renderPlaces() {
       copyButton,
       iconAction("Editar localización", "edit", () => openPlace(place))
     );
-    actionCell.append(actions);
+    const menu = element("button", "Acciones", "secondary row-menu-toggle");
+    menu.type = "button";
+    actions.id = "place-actions-" + place.id;
+    menu.setAttribute("aria-label", "Acciones de " + place.nombre);
+    menu.setAttribute("aria-controls", actions.id);
+    menu.setAttribute("aria-expanded", "false");
+    menu.onclick = () => {
+      const wasOpen = menu.getAttribute("aria-expanded") === "true";
+      rows.querySelector('.row-menu-toggle[aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
+      if (!wasOpen) menu.setAttribute("aria-expanded", "true");
+    };
+    actionCell.onkeydown = event => {
+      if (event.key !== "Escape" || menu.getAttribute("aria-expanded") !== "true") return;
+      menu.setAttribute("aria-expanded", "false");
+      menu.focus();
+    };
+    actionCell.append(menu, actions);
     const row = element("tr");
     row.append(nameCell, categoryCell, actionCell);
     rows.append(row);
@@ -236,7 +252,7 @@ function resetWorkspace() {
   loadSequence++;
   categories = [];
   places = [];
-  draftController?.abort();
+  cancelAddressLookup();
   syncView();
   mapView.setSavedPlaces(places, categories);
   editingPlace = null;
@@ -333,18 +349,19 @@ function populatePlaceCategories(selected) {
   byId("new-category-for-place").hidden = categories.length > 0;
 }
 
+function cancelAddressLookup() {
+  draftController?.abort();
+  draftController = null;
+  addressLookup = null;
+  notice(byId("address-status"), "");
+}
+
 async function fillAddress(point) {
-  const { direccion, coordenadas } = placeForm.elements;
+  const { direccion } = placeForm.elements;
   const addressStatus = byId("address-status");
   const controller = new AbortController();
   const { signal } = controller;
   draftController = controller;
-  const cancelLookup = () => {
-    controller.abort();
-    notice(addressStatus, "");
-  };
-  direccion.addEventListener("input", cancelLookup, { signal });
-  coordenadas.addEventListener("input", cancelLookup, { signal });
   notice(addressStatus, "Buscando una dirección para este punto…");
   try {
     const address = await reverseAddress(point, signal);
@@ -353,16 +370,12 @@ async function fillAddress(point) {
     notice(addressStatus, address ? "" : "Puedes escribir la dirección si la conoces.");
   } catch {
     if (placeDialog.open && !signal.aborted) notice(addressStatus, "No se encontró una dirección automática. Puedes escribirla.");
-  } finally {
-    controller.abort();
   }
 }
 
 function openPlace(place = null, point = null) {
   if (!allowed || placeDialog.open) return;
-  draftController?.abort();
-  addressLookup = null;
-  notice(byId("address-status"), "");
+  cancelAddressLookup();
   editingPlace = place?.id ?? null;
   placeForm.reset();
   formError(placeForm, "");
@@ -379,7 +392,11 @@ function openPlace(place = null, point = null) {
 
 async function savePlace() {
   const owner = userId;
-  if (addressLookup) await addressLookup;
+  while (addressLookup) {
+    const currentLookup = addressLookup;
+    await currentLookup;
+    if (addressLookup === currentLookup) break;
+  }
   if (!placeDialog.open || !allowed || owner !== userId) return;
   const data = new FormData(placeForm);
   const nombre = data.get("nombre").trim();
@@ -484,11 +501,28 @@ byId("open-map").onclick = () => openMap();
 byId("map-back").onclick = returnToList;
 window.addEventListener("popstate", () => {
   document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
-  draftController?.abort();
+  cancelAddressLookup();
   syncView();
   if (allowed && byId("map-view").hidden) byId("open-map").focus({ preventScroll: true });
 });
-placeDialog.addEventListener("close", () => { if (!placeDialog.open) draftController?.abort(); });
+placeDialog.addEventListener("close", () => { if (!placeDialog.open) cancelAddressLookup(); });
+const coordinateField = placeForm.elements.coordenadas;
+let pastingCoordinates = false;
+coordinateField.addEventListener("paste", () => {
+  pastingCoordinates = true;
+  setTimeout(() => { pastingCoordinates = false; }, 0);
+});
+coordinateField.addEventListener("input", event => {
+  const pasted = pastingCoordinates || event.inputType === "insertFromPaste";
+  pastingCoordinates = false;
+  cancelAddressLookup();
+  if (!pasted || !placeDialog.open) return;
+  let point;
+  try { point = coordinates(coordinateField.value); }
+  catch { return; }
+  if (point) addressLookup = fillAddress(point);
+});
+placeForm.elements.direccion.addEventListener("input", cancelAddressLookup);
 placeForm.onsubmit = event => {
   event.preventDefault();
   void submit(placeForm, savePlace);
