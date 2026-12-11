@@ -1,8 +1,14 @@
-const cacheName = "gpsloc-shell-v1";
+const cacheName = "gpsloc-shell-v2";
+const base = new URL(self.registration.scope);
 const shell = [
-  "./index.html", "./styles.css", "./app.js", "./auth.js", "./config.js",
-  "./places.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"
-].map(path => new URL(path, self.registration.scope).href);
+  "index.html", "styles.css", "app.js", "auth.js", "config.js", "places.js",
+  "map.html", "map.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"
+].map(path => new URL(path, base).href);
+const navigations = new Map([
+  [base.pathname, new URL("index.html", base).href],
+  [base.pathname + "index.html", new URL("index.html", base).href],
+  [base.pathname + "map.html", new URL("map.html", base).href]
+]);
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)));
@@ -18,11 +24,10 @@ self.addEventListener("fetch", event => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  const home = new URL(self.registration.scope);
-  const isHome = request.mode === "navigate" && url.origin === home.origin
-    && (url.pathname === home.pathname || url.pathname === home.pathname + "index.html");
-  if (!isHome && !shell.includes(url.href)) return;
-  const resource = isHome ? shell[0] : url.href;
+  if (url.origin !== base.origin) return;
+  const resource = request.mode === "navigate" ? navigations.get(url.pathname) : url.href;
+  if (!shell.includes(resource)) return;
+
   event.respondWith((async () => {
     try { return await fetch(request); }
     catch {

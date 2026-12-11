@@ -16,6 +16,6 @@ El acceso sigue el modelo de FinTin, con correo y contraseña de Supabase Auth, 
 
 ## Mapas e instalación
 
-Google Maps usa primero el enlace guardado, luego las coordenadas y por último la dirección. Waze usa las coordenadas o, si faltan, la dirección. El visor de gpsLoc muestra OpenStreetMap y consulta Nominatim al abrir una dirección sin coordenadas. Un enlace corto guardado por sí solo sirve para Google Maps y requiere coordenadas o dirección para el visor.
+Google Maps usa primero el enlace guardado, luego las coordenadas y por último la dirección. Waze usa las coordenadas o, si faltan, la dirección. El visor de gpsLoc se abre en una pestaña nueva, muestra OpenStreetMap y consulta Nominatim al abrir una dirección sin coordenadas. Un enlace corto guardado por sí solo sirve para Google Maps y requiere coordenadas o dirección para el visor.
 
 La instalación requiere HTTPS o localhost. En iOS, abre la web en Safari y usa Compartir → Añadir a pantalla de inicio. El service worker almacena los archivos estáticos de gpsLoc. El acceso a Supabase y los mapas requieren conexión.

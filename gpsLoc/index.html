@@ -4,14 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7f3">
-  <title>gpsLoc · Mis lugares</title>
+  <title>gpsLoc</title>
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.87.1/dist/umd/supabase.js" integrity="sha256-irgXd6FipXeK55mhaPb0+jDrk1XQ1PbQHZakU5bzRRo=" crossorigin=""></script>
-  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -38,8 +36,7 @@
     <p id="status" role="status">Comprobando sesión…</p>
     <section id="access" class="access panel" aria-labelledby="access-title" hidden>
       <img src="icon-192.png" alt="" width="58" height="58">
-      <h1 id="access-title">Mis lugares</h1>
-      <p class="muted">Entra para guardar y consultar tus localizaciones.</p>
+      <h1 id="access-title">Iniciar sesión</h1>
       <form id="login">
         <label>Correo electrónico<input name="email" type="email" autocomplete="username" required></label>
         <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
@@ -50,7 +47,7 @@
 
     <section id="workspace" aria-labelledby="places-title" hidden>
       <div class="page-heading">
-        <div><h1 id="places-title">Mis lugares</h1><p class="muted">Tus sitios favoritos, listos para abrir en el mapa.</p></div>
+        <div><h1 id="places-title">Localizaciones</h1><p class="muted">Tus sitios favoritos, listos para abrir en el mapa.</p></div>
         <div class="actions">
           <button id="manage-categories" class="secondary" type="button">Categorías</button>
           <button id="add-place" class="primary" type="button"><svg aria-hidden="true"><use href="#plus"/></svg>Nueva localización</button>
@@ -101,12 +98,6 @@
       <p class="error" role="alert" hidden></p>
       <button id="cancel-category" class="quiet" type="button" hidden>Cancelar edición</button>
     </form>
-  </dialog>
-
-  <dialog id="map-dialog" class="map-dialog" aria-labelledby="map-title">
-    <header class="dialog-heading"><h2 id="map-title"></h2><button class="close" type="button" data-close aria-label="Cerrar">×</button></header>
-    <p id="map-status" role="status" hidden></p>
-    <div id="map" aria-label="Mapa de la localización" hidden></div>
   </dialog>
 </body>
 </html>

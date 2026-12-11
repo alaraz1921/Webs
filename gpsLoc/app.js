@@ -1,5 +1,5 @@
 import { db, clearSession, remainingTime, startedKey } from "./auth.js";
-import { coordinates, googleUrl, mapTarget, navigationLinks, savedCoordinates, searchKey } from "./places.js";
+import { coordinates, googleUrl, navigationLinks, savedCoordinates, searchKey } from "./places.js";
 
 const byId = id => document.getElementById(id);
 const status = byId("status");
@@ -15,9 +15,6 @@ const placeDialog = byId("place-dialog");
 const placeForm = byId("place-form");
 const categoryDialog = byId("category-dialog");
 const categoryForm = byId("category-form");
-const mapDialog = byId("map-dialog");
-const mapStatus = byId("map-status");
-const mapContainer = byId("map");
 const collator = new Intl.Collator("es", { sensitivity: "base" });
 
 let userId = null;
@@ -30,10 +27,6 @@ let places = [];
 let editingPlace = null;
 let editingCategory = null;
 let resumeNewPlace = false;
-let map;
-let geocoding;
-let lastGeocode = 0;
-const geocoded = new Map();
 
 function notice(node, message) {
   node.textContent = message;
@@ -107,7 +100,7 @@ function renderPlaces() {
     actions.append(
       iconAction("Abrir en Google Maps", "pin", google),
       iconAction("Abrir en Waze", "waze", waze),
-      iconAction("Ver en el mapa de gpsLoc", "map-icon", () => void showMap(place)),
+      iconAction("Ver en el mapa de gpsLoc", "map-icon", "./map.html?" + new URLSearchParams({ id: place.id })),
       iconAction("Editar localización", "edit", () => openPlace(place))
     );
     actionCell.append(actions);
@@ -168,9 +161,7 @@ function resetWorkspace() {
   editingPlace = null;
   editingCategory = null;
   search.value = "";
-  geocoded.clear();
   document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
-  cleanupMap();
   placeForm.reset();
   categoryForm.reset();
   byId("category-list").replaceChildren();
@@ -354,61 +345,6 @@ async function saveCategory() {
   }
 }
 
-function cleanupMap() {
-  geocoding?.abort();
-  geocoding = null;
-  map?.remove();
-  map = null;
-  mapContainer.hidden = true;
-  byId("map-title").textContent = "";
-  notice(mapStatus, "");
-}
-
-async function geocode(address, signal) {
-  if (geocoded.has(address)) return geocoded.get(address);
-  if (Date.now() - lastGeocode < 1000) throw new Error("Espera un segundo antes de consultar otra dirección.");
-  lastGeocode = Date.now();
-  const parameters = new URLSearchParams({ q: address, format: "jsonv2", limit: "1" });
-  const result = await fetch("https://nominatim.openstreetmap.org/search?" + parameters, { signal });
-  if (!result.ok) throw new Error("No se pudo buscar la dirección en OpenStreetMap.");
-  const [match] = await result.json();
-  const point = match ? coordinates(match.lat + "," + match.lon) : null;
-  if (point) geocoded.set(address, point);
-  return point;
-}
-
-async function showMap(place) {
-  cleanupMap();
-  byId("map-title").textContent = place.nombre;
-  mapDialog.showModal();
-  const controller = new AbortController();
-  geocoding = controller;
-  try {
-    if (!window.L) throw new Error("No se pudo cargar el mapa. Comprueba tu conexión.");
-    const target = mapTarget(place);
-    if (!target.point && !target.address) {
-      throw new Error("Añade coordenadas o una dirección para ver este lugar en el mapa.");
-    }
-    if (target.address) notice(mapStatus, "Buscando dirección en OpenStreetMap…");
-    const point = target.point ?? await geocode(target.address, controller.signal);
-    if (controller.signal.aborted || !mapDialog.open) return;
-    if (!point) throw new Error("No se encontró la dirección. Prueba a guardar las coordenadas.");
-    notice(mapStatus, "");
-    mapContainer.hidden = false;
-    const marker = [Math.max(-85.05112878, Math.min(85.05112878, point[0])), point[1]];
-    map = L.map(mapContainer).setView(marker, 16);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).on("tileerror", () => notice(mapStatus, "No se pudo cargar el fondo del mapa.")).addTo(map);
-    L.circleMarker(marker, { radius: 8, color: "#fff", weight: 3, fillColor: "#205843", fillOpacity: 1 })
-      .addTo(map).bindTooltip(element("span", place.nombre));
-    if (place.notas) notice(mapStatus, place.notas);
-  } catch (error) {
-    if (!controller.signal.aborted) notice(mapStatus, error.message);
-  }
-}
-
 search.addEventListener("input", renderPlaces);
 filter.addEventListener("change", renderPlaces);
 retry.onclick = () => void loadPlaces();
@@ -424,7 +360,6 @@ for (const [dialog, form] of [[placeDialog, placeForm], [categoryDialog, categor
   });
 }
 categoryDialog.addEventListener("close", () => { if (!categoryDialog.open) resumeNewPlace = false; });
-mapDialog.addEventListener("close", () => { if (!mapDialog.open) cleanupMap(); });
 placeForm.onsubmit = event => {
   event.preventDefault();
   void submit(placeForm, savePlace);

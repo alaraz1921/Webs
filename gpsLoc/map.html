@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f3">
+  <title>gpsLoc · Mapa</title>
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.87.1/dist/umd/supabase.js" integrity="sha256-irgXd6FipXeK55mhaPb0+jDrk1XQ1PbQHZakU5bzRRo=" crossorigin=""></script>
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="map.js"></script>
+</head>
+<body class="map-page">
+  <header class="map-bar map-top">
+    <h1 id="map-title">Mapa</h1>
+    <a id="map-login" class="quiet" href="./" hidden>Ir a gpsLoc</a>
+  </header>
+  <main class="map-viewport">
+    <div id="map" aria-label="Mapa de la localización" hidden></div>
+    <p id="map-status" role="status">Comprobando sesión…</p>
+  </main>
+  <footer class="map-bar map-bottom">
+    <p id="map-notes" class="muted" hidden></p>
+  </footer>
+</body>
+</html>
