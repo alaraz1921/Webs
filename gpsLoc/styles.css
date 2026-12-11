@@ -113,7 +113,8 @@ dialog::backdrop { background: #142a23a3; }
 }
 .map-top { border-bottom: 1px solid var(--border); padding-top: env(safe-area-inset-top); }
 .map-top h1 { min-width: 0; font-size: 1.15rem; letter-spacing: -.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.map-top > button, .map-bottom > button { flex-shrink: 0; }
+.map-top > button { flex-shrink: 0; }
+.map-bottom .actions { flex-shrink: 0; max-width: 100%; }
 #map-search { display: flex; gap: 6px; min-width: 0; flex: 0 1 420px; }
 #map-search-submit { padding-inline: 11px; }
 #map-category { display: flex; align-items: center; flex: 0 1 232px; min-width: 100px; }
@@ -146,6 +147,7 @@ dialog::backdrop { background: #142a23a3; }
   #map-search { flex: 1; }
   #map-category { flex-basis: 100%; }
   .map-bottom { flex-wrap: wrap; padding-block: 4px max(4px, env(safe-area-inset-bottom)); }
+  .map-bottom button { padding-inline: 8px; font-size: .88rem; }
 }
 
 .saved-map-marker {
@@ -166,3 +168,11 @@ dialog::backdrop { background: #142a23a3; }
 .saved-place-popup section + section { margin-top: 12px; }
 #map .saved-place-popup a { color: var(--accent); font-size: .85rem; }
 #map.map-picking .saved-map-marker { pointer-events: none; }
+
+.current-map-marker {
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: #186cdd;
+  box-shadow: 0 0 0 2px #124ea1, 0 2px 6px #172a2373;
+  pointer-events: none;
+}

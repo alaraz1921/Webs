@@ -100,10 +100,12 @@ export function createMapView({ onPick }) {
   const categoryControl = document.getElementById("map-category");
   const categoryFilter = document.getElementById("map-category-filter");
   const pick = document.getElementById("map-pick");
+  const locate = document.getElementById("map-locate");
   const pickLabel = document.getElementById("map-pick-label");
   let map;
   let leafletApi;
   let marker;
+  let locationMarker;
   let pending;
   let selecting = false;
   let savedPlaces = [];
@@ -145,12 +147,14 @@ export function createMapView({ onPick }) {
     map?.remove();
     map = null;
     marker = null;
+    locationMarker = null;
     container.hidden = true;
     search.value = "";
     submit.disabled = true;
     categoryControl.hidden = true;
     categoryFilter.value = "";
     pick.disabled = true;
+    locate.disabled = true;
     setPicking(false);
   }
 
@@ -303,6 +307,7 @@ export function createMapView({ onPick }) {
       });
       submit.disabled = false;
       pick.disabled = false;
+      locate.disabled = false;
       if (!place) {
         message(missing ? "La localización no está disponible para esta cuenta." : "");
         if (!missing) {
@@ -336,6 +341,48 @@ export function createMapView({ onPick }) {
       map.closePopup();
     }
     setPicking(!selecting);
+  };
+
+  locate.onclick = () => {
+    if (!map) return;
+    if (!window.isSecureContext || !navigator.geolocation) {
+      message("Tu navegador no puede obtener la ubicación en esta página.");
+      return;
+    }
+    stopAutoFit();
+    const signal = nextRequest();
+    setPicking(false);
+    locate.disabled = true;
+    signal.addEventListener("abort", () => { locate.disabled = !map; }, { once: true });
+    message("Buscando tu ubicación…");
+
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (signal.aborted) return;
+      locate.disabled = false;
+      const position = mapPosition([coords.latitude, coords.longitude]);
+      if (locationMarker) {
+        locationMarker.setLatLng(position);
+      } else {
+        const icon = leafletApi.divIcon({ className: "current-map-marker", iconSize: [21, 21], iconAnchor: [10, 10] });
+        locationMarker = leafletApi.marker(position, {
+          icon, keyboard: false, interactive: false, zIndexOffset: 1000
+        }).addTo(map);
+        const element = locationMarker.getElement();
+        element.setAttribute("role", "img");
+        element.setAttribute("aria-label", "Mi ubicación");
+      }
+      map.setView(position, 16);
+      message("");
+    }, error => {
+      if (signal.aborted) return;
+      locate.disabled = false;
+      const messages = {
+        1: "Permite el acceso a tu ubicación en el navegador para usar este botón.",
+        2: "No se pudo determinar tu ubicación. Inténtalo de nuevo.",
+        3: "Se agotó el tiempo para obtener tu ubicación. Inténtalo de nuevo."
+      };
+      message(messages[error.code] || "No se pudo obtener tu ubicación.");
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
   };
 
   form.onsubmit = async event => {
