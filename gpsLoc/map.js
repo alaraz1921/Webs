@@ -5,8 +5,8 @@ const geocoderUrl = "https://photon.komoot.io/";
 const geocodingCache = new Map();
 const tileError = "No se pudo cargar el fondo del mapa.";
 const categoryPalette = [
-  "#205843", "#a23727", "#60429b", "#087785", "#8d560a",
-  "#99326e", "#304f9f", "#596317", "#80523c", "#40566e"
+  "#24588f", "#a23727", "#60429b", "#087785", "#8d560a",
+  "#99326e", "#304f9f", "#5c596f", "#80523c", "#40566e"
 ];
 let leaflet;
 
@@ -82,6 +82,39 @@ function markerFill(colors) {
   return "conic-gradient(" + stops.join(", ") + ")";
 }
 
+function copyCoordinatesControls(point) {
+  const text = point.join(", ");
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.className = "secondary";
+  copy.textContent = "Copiar coordenadas";
+  const status = document.createElement("p");
+  status.className = "saved-place-copy-status";
+  status.setAttribute("role", "status");
+  const field = document.createElement("input");
+  field.className = "saved-place-coordinates";
+  field.type = "text";
+  field.value = text;
+  field.readOnly = true;
+  field.setAttribute("aria-label", "Coordenadas para copiar");
+  field.hidden = true;
+
+  copy.onclick = async () => {
+    status.textContent = "";
+    try {
+      await navigator.clipboard.writeText(text);
+      field.hidden = true;
+      status.textContent = "Coordenadas copiadas.";
+    } catch {
+      status.textContent = "No se pudieron copiar automáticamente. Puedes copiarlas desde el campo.";
+      field.hidden = false;
+      field.focus();
+      field.select();
+    }
+  };
+  return { copy, status, field };
+}
+
 function popupEntry(place, point, category, editPlace) {
   const entry = document.createElement("section");
   const heading = document.createElement("h2");
@@ -109,7 +142,8 @@ function popupEntry(place, point, category, editPlace) {
   edit.textContent = "Editar";
   edit.setAttribute("aria-label", "Editar " + place.nombre);
   edit.onclick = () => editPlace(place);
-  actions.append(edit);
+  const { copy, status, field } = copyCoordinatesControls(point);
+  actions.append(edit, copy);
   entry.append(heading);
   if (category) {
     const label = document.createElement("div");
@@ -118,7 +152,7 @@ function popupEntry(place, point, category, editPlace) {
     label.style.setProperty("--saved-marker-fill", category.color);
     entry.append(label);
   }
-  entry.append(actions);
+  entry.append(actions, status, field);
   return entry;
 }
 
@@ -204,7 +238,7 @@ export function createMapView({ onPick, onEdit }) {
   function mark(point, label) {
     const position = mapPosition(point);
     marker?.remove();
-    marker = leafletApi.circleMarker(position, { radius: 8, color: "#fff", weight: 3, fillColor: "#205843", fillOpacity: 1 })
+    marker = leafletApi.circleMarker(position, { radius: 8, color: "#fff", weight: 3, fillColor: "#24588f", fillOpacity: 1 })
       .addTo(map);
     if (label) {
       const tooltip = document.createElement("span");
@@ -227,7 +261,7 @@ export function createMapView({ onPick, onEdit }) {
       group = { pin, position, popup, colors: new Set() };
     }
     const category = markerCategories.get(place.categoria_id);
-    const color = category?.color ?? "#52665c";
+    const color = category?.color ?? "#52637a";
     const element = group.pin.getElement();
     if (!group.colors.has(color)) {
       group.colors.add(color);

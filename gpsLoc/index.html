@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7f3">
+  <meta name="theme-color" content="#f3f7fd">
   <title>gpsLoc</title>
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -127,6 +127,16 @@
       <div class="category-entry"><input id="category-name" name="nombre" maxlength="100" required><button class="primary" type="submit">Guardar</button></div>
       <p class="error" role="alert" hidden></p>
       <button id="cancel-category" class="quiet" type="button" hidden>Cancelar edición</button>
+    </form>
+  </dialog>
+  <dialog id="message-dialog" aria-labelledby="message-title" aria-describedby="message-text">
+    <form method="dialog">
+      <h2 id="message-title"></h2>
+      <p id="message-text"></p>
+      <div class="dialog-actions">
+        <button id="message-dismiss" class="secondary" type="submit" value="dismiss" autofocus>Cancelar</button>
+        <button id="message-confirm" class="danger" type="submit" value="confirm" hidden>Eliminar</button>
+      </div>
     </form>
   </dialog>
 </body>

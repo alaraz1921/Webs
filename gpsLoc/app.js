@@ -16,6 +16,7 @@ const placeDialog = byId("place-dialog");
 const placeForm = byId("place-form");
 const categoryDialog = byId("category-dialog");
 const categoryForm = byId("category-form");
+const messageDialog = byId("message-dialog");
 const collator = new Intl.Collator("es", { sensitivity: "base" });
 
 let userId = null;
@@ -37,6 +38,21 @@ const mapView = createMapView({
 function notice(node, message) {
   node.textContent = message;
   node.hidden = !message;
+}
+
+function showDialog(title, message, { deletion = false } = {}) {
+  if (messageDialog.open) return Promise.resolve(false);
+  byId("message-title").textContent = title;
+  byId("message-text").textContent = message;
+  const dismiss = byId("message-dismiss");
+  dismiss.textContent = deletion ? "Cancelar" : "Aceptar";
+  dismiss.className = deletion ? "secondary" : "primary";
+  byId("message-confirm").hidden = !deletion;
+  messageDialog.returnValue = "";
+  return new Promise(resolve => {
+    messageDialog.addEventListener("close", () => resolve(messageDialog.returnValue === "confirm"), { once: true });
+    messageDialog.showModal();
+  });
 }
 
 function formError(form, message) {
@@ -396,9 +412,11 @@ function renderCategories() {
     remove.disabled = places.some(place => place.categoria_id === category.id);
     remove.title = remove.disabled ? "Reasigna sus localizaciones antes de eliminar esta categoría" : "";
     remove.setAttribute("aria-label", "Eliminar " + category.nombre);
-    remove.onclick = () => {
-      if (categoryForm.dataset.busy || !confirm("¿Eliminar la categoría «" + category.nombre + "»?")) return;
-      void submit(categoryForm, async () => {
+    remove.onclick = async () => {
+      if (categoryForm.dataset.busy) return;
+      const confirmed = await showDialog("¿Eliminar la categoría?", "Se eliminará «" + category.nombre + "».", { deletion: true });
+      if (!confirmed || !allowed || !categoryDialog.open) return;
+      await submit(categoryForm, async () => {
         checked(await db.from("gps_categorias").delete().eq("id", category.id).select("id").single());
         if (editingCategory === category.id) resetCategoryForm();
         await loadPlaces();
@@ -471,14 +489,33 @@ categoryForm.onsubmit = event => {
   event.preventDefault();
   void submit(categoryForm, saveCategory);
 };
-byId("delete-place").onclick = () => {
-  if (!editingPlace || !confirm("¿Eliminar esta localización?")) return;
-  void submit(placeForm, async () => {
-    const { id } = checked(await db.from("gps_localizaciones").delete().eq("id", editingPlace).select("id").single());
+byId("delete-place").onclick = async () => {
+  const selected = editingPlace;
+  if (!selected || placeForm.dataset.busy) return;
+  const name = places.find(place => place.id === selected)?.nombre;
+  const message = name ? "Se eliminará «" + name + "»." : "Se eliminará la localización seleccionada.";
+  const confirmed = await showDialog("¿Eliminar la localización?", message, { deletion: true });
+  if (!confirmed || !allowed || !placeDialog.open || editingPlace !== selected) return;
+  await submit(placeForm, async () => {
+    const { id } = checked(await db.from("gps_localizaciones").delete().eq("id", selected).select("id").single());
     placeDialog.close();
     await reloadChangedPlace(id);
   });
 };
+
+document.addEventListener("invalid", event => {
+  const field = event.target;
+  if (!field.form) return;
+  event.preventDefault();
+  if (messageDialog.open) return;
+  const label = field.getAttribute("aria-label") || field.labels?.[0]?.firstChild?.textContent?.trim();
+  const message = field.validity.valueMissing && label
+    ? "Completa el campo «" + label + "»."
+    : field.validationMessage;
+  void showDialog("Revisa el formulario", message).then(() => {
+    if (field.getClientRects().length) field.focus();
+  });
+}, true);
 
 login.onsubmit = event => {
   event.preventDefault();
