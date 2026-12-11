@@ -139,6 +139,7 @@ export function createMapView({ onPick, onEdit }) {
   const pickLabel = document.getElementById("map-pick-label");
   let map;
   let leafletApi;
+  let savedIcon;
   let marker;
   let locationMarker;
   let pending;
@@ -213,6 +214,35 @@ export function createMapView({ onPick, onEdit }) {
     return position;
   }
 
+  function addSavedMarker(place, point, layer, group) {
+    if (!group) {
+      const position = mapPosition(point);
+      const popup = document.createElement("div");
+      popup.className = "saved-place-popup";
+      savedIcon ??= leafletApi.divIcon({
+        className: "saved-map-marker", iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -26]
+      });
+      const pin = leafletApi.marker(position, { icon: savedIcon, title: place.nombre, alt: place.nombre })
+        .bindPopup(popup, { maxHeight: 250 }).addTo(layer);
+      group = { pin, position, popup, colors: new Set() };
+    }
+    const category = markerCategories.get(place.categoria_id);
+    const color = category?.color ?? "#52665c";
+    const element = group.pin.getElement();
+    if (!group.colors.has(color)) {
+      group.colors.add(color);
+      element.style.setProperty("--saved-marker-fill", markerFill(group.colors));
+    }
+    group.popup.append(popupEntry(place, point, category, editPlace));
+    if (group.popup.childElementCount > 1) {
+      const label = group.popup.childElementCount + " localizaciones guardadas aquí";
+      element.title = label;
+      element.setAttribute("aria-label", label);
+      if (group.pin.isPopupOpen()) group.pin.getPopup().update();
+    }
+    return group;
+  }
+
   async function renderSavedPlaces() {
     savedRequest?.abort();
     savedRequest = new AbortController();
@@ -221,35 +251,11 @@ export function createMapView({ onPick, onEdit }) {
     layer.clearLayers();
     const groups = new Map();
     const addresses = new Map();
-    const icon = leafletApi.divIcon({ className: "saved-map-marker", iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -26] });
     let shown = 0;
 
     function addMarker(place, point) {
-      const position = mapPosition(point);
-      const key = position.join(",");
-      let group = groups.get(key);
-      if (!group) {
-        const popup = document.createElement("div");
-        popup.className = "saved-place-popup";
-        const pin = leafletApi.marker(position, { icon, title: place.nombre, alt: place.nombre })
-          .bindPopup(popup, { maxHeight: 250 }).addTo(layer);
-        group = { pin, position, popup, colors: new Set() };
-        groups.set(key, group);
-      }
-      const category = markerCategories.get(place.categoria_id);
-      const color = category?.color ?? "#52665c";
-      const element = group.pin.getElement();
-      if (!group.colors.has(color)) {
-        group.colors.add(color);
-        element.style.setProperty("--saved-marker-fill", markerFill(group.colors));
-      }
-      group.popup.append(popupEntry(place, point, category, editPlace));
-      if (group.popup.childElementCount > 1) {
-        const label = group.popup.childElementCount + " localizaciones guardadas aquí";
-        element.title = label;
-        element.setAttribute("aria-label", label);
-        if (group.pin.isPopupOpen()) group.pin.getPopup().update();
-      }
+      const key = mapPosition(point).join(",");
+      groups.set(key, addSavedMarker(place, point, layer, groups.get(key)));
       shown++;
     }
 
@@ -386,7 +392,8 @@ export function createMapView({ onPick, onEdit }) {
         message("No se pudo situar esta localización. Puedes buscar una dirección o unas coordenadas.");
         return;
       }
-      map.setView(mark(point, place.nombre), 16);
+      const { position } = addSavedMarker(place, point, map);
+      map.setView(position, 16);
       message("");
     } catch (error) {
       if (!signal.aborted) message(error.name === "TimeoutError" ? "La búsqueda tardó demasiado." : error.message);

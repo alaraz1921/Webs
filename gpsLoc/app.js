@@ -160,6 +160,12 @@ async function loadPlaces() {
   }
 }
 
+async function reloadChangedPlace(id) {
+  if (!await loadPlaces()) return;
+  const route = new URLSearchParams(location.search);
+  if (route.get("map") === "1" && route.get("id") === id) syncView();
+}
+
 function syncView() {
   const params = new URLSearchParams(location.search);
   const showingMap = allowed && params.get("map") === "1";
@@ -366,9 +372,9 @@ async function savePlace() {
   };
   const table = db.from("gps_localizaciones");
   const change = editingPlace ? table.update(row).eq("id", editingPlace) : table.insert(row);
-  checked(await change.select("id").single());
+  const { id } = checked(await change.select("id").single());
   placeDialog.close();
-  await loadPlaces();
+  await reloadChangedPlace(id);
 }
 
 function resetCategoryForm(category = null) {
@@ -468,9 +474,9 @@ categoryForm.onsubmit = event => {
 byId("delete-place").onclick = () => {
   if (!editingPlace || !confirm("¿Eliminar esta localización?")) return;
   void submit(placeForm, async () => {
-    checked(await db.from("gps_localizaciones").delete().eq("id", editingPlace).select("id").single());
+    const { id } = checked(await db.from("gps_localizaciones").delete().eq("id", editingPlace).select("id").single());
     placeDialog.close();
-    await loadPlaces();
+    await reloadChangedPlace(id);
   });
 };
 
