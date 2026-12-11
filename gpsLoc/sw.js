@@ -1,4 +1,4 @@
-const cacheName = "gpsloc-shell-v15";
+const cacheName = "gpsloc-shell-v16";
 const base = new URL(self.registration.scope);
 const shell = [
   "index.html", "styles.css", "app.js", "auth.js", "config.js", "places.js",

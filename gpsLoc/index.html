@@ -17,6 +17,7 @@
     <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
     <symbol id="waze" viewBox="0 0 24 24"><path d="M4 13a8 8 0 1 1 8 7H9a7 7 0 0 1-6-4l-1-2h1a1 1 0 0 0 1-1ZM10 13c1 2 4 2 5 0M10 10h.01M15 10h.01"/><circle cx="8" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></symbol>
     <symbol id="map-icon" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
     <symbol id="edit" viewBox="0 0 24 24"><path d="m14 6 4 4M4 20l5-1L20 8l-4-4L5 15l-1 5Z"/></symbol>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -109,7 +110,7 @@
       <button id="new-category-for-place" class="secondary" type="button" hidden>Crear categoría</button>
       <label>Coordenadas<input name="coordenadas" placeholder="37.191015693774055, -5.761712696037696" aria-describedby="coordinate-help" spellcheck="false"><small id="coordinate-help">Latitud y longitud separadas por coma, con punto decimal.</small></label>
       <label>Dirección<input name="direccion" maxlength="500" autocomplete="off" aria-describedby="address-status"><small id="address-status" role="status" hidden></small></label>
-      <label>Enlace de Google Maps<input name="enlace_google" type="url" maxlength="2048" placeholder="https://maps.app.goo.gl/…"></label>
+      <label>Enlace de Google Maps<input name="enlace_google" type="url" maxlength="2048" placeholder="https://maps.app.goo.gl/…" aria-describedby="link-status"><small id="link-status" role="status" hidden></small></label>
       <label>Notas<textarea name="notas" rows="3" maxlength="5000"></textarea></label>
       <p class="error" role="alert" hidden></p>
       <div class="dialog-actions">
@@ -130,6 +131,12 @@
       <button id="cancel-category" class="quiet" type="button" hidden>Cancelar edición</button>
     </form>
   </dialog>
+  <dialog id="row-actions-dialog" aria-labelledby="row-actions-title">
+    <h2 id="row-actions-title"></h2>
+    <div id="row-actions-content"></div>
+    <div class="dialog-actions"><button class="secondary" type="button" data-close autofocus>Cancelar</button></div>
+  </dialog>
+
   <dialog id="message-dialog" aria-labelledby="message-title" aria-describedby="message-text">
     <form method="dialog">
       <h2 id="message-title"></h2>

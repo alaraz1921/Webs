@@ -53,13 +53,19 @@ export async function findAddress(query, signal = new AbortController().signal) 
   const match = await lookup("api/", { q: query }, signal);
   if (!match) return null;
   const [lng, lat] = match.geometry.coordinates;
-  return { point: coordinates(lat + "," + lng), label: match.properties.name || query };
+  return {
+    point: coordinates(lat + "," + lng),
+    label: match.properties.name || query,
+    address: formatAddress(match.properties)
+  };
 }
 
 export async function reverseAddress([lat, lng], signal) {
   const match = await lookup("reverse", { lat: String(lat), lon: String(lng), radius: "0.5" }, signal);
-  if (!match) return "";
-  const { name, street, housenumber, postcode, district, city, county, state, country } = match.properties;
+  return match ? formatAddress(match.properties) : "";
+}
+
+function formatAddress({ name, street, housenumber, postcode, district, city, county, state, country }) {
   const streetAddress = [street, housenumber].filter(Boolean).join(" ");
   const locality = [postcode, city || district || county].filter(Boolean).join(" ");
   return [...new Set([streetAddress || name, locality, state, country].filter(Boolean))].join(", ").slice(0, 500);
