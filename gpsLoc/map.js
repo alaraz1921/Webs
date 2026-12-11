@@ -4,6 +4,10 @@ const leafletUrl = "https://unpkg.com/leaflet@1.9.4/dist/";
 const geocoderUrl = "https://photon.komoot.io/";
 const geocodingCache = new Map();
 const tileError = "No se pudo cargar el fondo del mapa.";
+const categoryPalette = [
+  "#205843", "#a23727", "#60429b", "#087785", "#8d560a",
+  "#99326e", "#304f9f", "#596317", "#80523c", "#40566e"
+];
 let leaflet;
 
 function loadLeaflet() {
@@ -64,7 +68,21 @@ function mapPosition([lat, lng]) {
   return [Math.max(-85.05112878, Math.min(85.05112878, lat)), lng];
 }
 
-function popupEntry(place, point, editPlace) {
+function categoryColor(index) {
+  const hue = (index * 137.507764) % 360;
+  return categoryPalette[index] ?? "hsl(" + hue.toFixed(2) + " 64% 34%)";
+}
+
+function markerFill(colors) {
+  if (colors.size === 1) return colors.values().next().value;
+  const step = 100 / colors.size;
+  const stops = [...colors].sort().map((color, index) =>
+    color + " " + (index * step) + "% " + ((index + 1) * step) + "%"
+  );
+  return "conic-gradient(" + stops.join(", ") + ")";
+}
+
+function popupEntry(place, point, category, editPlace) {
   const entry = document.createElement("section");
   const heading = document.createElement("h2");
   heading.textContent = place.nombre;
@@ -92,7 +110,15 @@ function popupEntry(place, point, editPlace) {
   edit.setAttribute("aria-label", "Editar " + place.nombre);
   edit.onclick = () => editPlace(place);
   actions.append(edit);
-  entry.append(heading, actions);
+  entry.append(heading);
+  if (category) {
+    const label = document.createElement("div");
+    label.className = "saved-place-category";
+    label.textContent = category.name;
+    label.style.setProperty("--saved-marker-fill", category.color);
+    entry.append(label);
+  }
+  entry.append(actions);
   return entry;
 }
 
@@ -116,6 +142,7 @@ export function createMapView({ onPick, onEdit }) {
   let pending;
   let selecting = false;
   let savedPlaces = [];
+  let markerCategories = new Map();
   let savedLayer;
   let savedRequest;
   let autoFit = false;
@@ -203,13 +230,19 @@ export function createMapView({ onPick, onEdit }) {
         popup.className = "saved-place-popup";
         const pin = leafletApi.marker(position, { icon, title: place.nombre, alt: place.nombre })
           .bindPopup(popup, { maxHeight: 250 }).addTo(layer);
-        group = { pin, position, popup };
+        group = { pin, position, popup, colors: new Set() };
         groups.set(key, group);
       }
-      group.popup.append(popupEntry(place, point, editPlace));
+      const category = markerCategories.get(place.categoria_id);
+      const color = category?.color ?? "#52665c";
+      const element = group.pin.getElement();
+      if (!group.colors.has(color)) {
+        group.colors.add(color);
+        element.style.setProperty("--saved-marker-fill", markerFill(group.colors));
+      }
+      group.popup.append(popupEntry(place, point, category, editPlace));
       if (group.popup.childElementCount > 1) {
         const label = group.popup.childElementCount + " localizaciones guardadas aquí";
-        const element = group.pin.getElement();
         element.title = label;
         element.setAttribute("aria-label", label);
         if (group.pin.isPopupOpen()) group.pin.getPopup().update();
@@ -274,6 +307,10 @@ export function createMapView({ onPick, onEdit }) {
 
   function setSavedPlaces(places, categories) {
     savedPlaces = places;
+    const categoriesById = [...categories].sort((a, b) => a.id.localeCompare(b.id));
+    markerCategories = new Map(categoriesById.map(({ id, nombre }, index) =>
+      [id, { name: nombre, color: categoryColor(index) }]
+    ));
     const selected = categoryFilter.value;
     categoryFilter.replaceChildren(
       new Option("Todas", ""),

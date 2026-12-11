@@ -159,7 +159,7 @@ dialog::backdrop { background: #142a23a3; }
   inset: 0 3px 6px;
   border-radius: 50% 50% 50% 0;
   border: 2px solid #fff;
-  background: #205843;
+  background: var(--saved-marker-fill, #205843);
   box-shadow: 0 2px 6px #172a2373;
   transform: rotate(-45deg);
 }
@@ -169,6 +169,14 @@ dialog::backdrop { background: #142a23a3; }
   background: #fff;
 }
 .saved-place-popup h2 { margin: 0 0 8px; padding-right: 10px; font-size: 1rem; }
+.saved-place-category { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--muted); }
+.saved-place-category::before {
+  content: "";
+  flex: 0 0 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--saved-marker-fill);
+}
 .saved-place-popup section + section { margin-top: 12px; }
 #map .saved-place-popup .secondary { color: var(--accent); font-size: .85rem; }
 #map.map-picking .saved-map-marker { pointer-events: none; }
