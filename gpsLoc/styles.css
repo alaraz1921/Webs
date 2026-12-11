@@ -150,17 +150,21 @@ dialog::backdrop { background: #142a23a3; }
   .map-bottom button { padding-inline: 8px; font-size: .88rem; }
 }
 
-.saved-map-marker {
+.saved-map-marker::before,
+.saved-map-marker::after {
+  content: "";
+  position: absolute;
+}
+.saved-map-marker::before {
+  inset: 0 3px 6px;
   border-radius: 50% 50% 50% 0;
   border: 2px solid #fff;
   background: #205843;
   box-shadow: 0 2px 6px #172a2373;
-  rotate: -45deg;
+  transform: rotate(-45deg);
 }
 .saved-map-marker::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
+  inset: 7px 10px 13px;
   border-radius: 50%;
   background: #fff;
 }
