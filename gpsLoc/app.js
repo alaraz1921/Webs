@@ -29,7 +29,10 @@ let editingPlace = null;
 let editingCategory = null;
 let draftController;
 let addressLookup;
-const mapView = createMapView({ onPick: point => openPlace(null, point) });
+const mapView = createMapView({
+  onPick: point => openPlace(null, point),
+  onEdit: openPlace
+});
 
 function notice(node, message) {
   node.textContent = message;

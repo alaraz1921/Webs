@@ -64,7 +64,7 @@ function mapPosition([lat, lng]) {
   return [Math.max(-85.05112878, Math.min(85.05112878, lat)), lng];
 }
 
-function popupEntry(place, point) {
+function popupEntry(place, point, editPlace) {
   const entry = document.createElement("section");
   const heading = document.createElement("h2");
   heading.textContent = place.nombre;
@@ -85,11 +85,18 @@ function popupEntry(place, point) {
     link.textContent = label;
     actions.append(link);
   }
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "secondary";
+  edit.textContent = "Editar";
+  edit.setAttribute("aria-label", "Editar " + place.nombre);
+  edit.onclick = () => editPlace(place);
+  actions.append(edit);
   entry.append(heading, actions);
   return entry;
 }
 
-export function createMapView({ onPick }) {
+export function createMapView({ onPick, onEdit }) {
   const container = document.getElementById("map");
   const title = document.getElementById("map-title");
   const notes = document.getElementById("map-notes");
@@ -115,6 +122,11 @@ export function createMapView({ onPick }) {
 
   function stopAutoFit() {
     autoFit = false;
+  }
+
+  function editPlace(place) {
+    stopAutoFit();
+    onEdit(place);
   }
 
   for (const event of ["pointerdown", "wheel", "keydown"]) {
@@ -194,7 +206,7 @@ export function createMapView({ onPick }) {
         group = { pin, position, popup };
         groups.set(key, group);
       }
-      group.popup.append(popupEntry(place, point));
+      group.popup.append(popupEntry(place, point, editPlace));
       if (group.popup.childElementCount > 1) {
         const label = group.popup.childElementCount + " localizaciones guardadas aquí";
         const element = group.pin.getElement();
