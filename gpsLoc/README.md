@@ -1,0 +1,21 @@
+# gpsLoc
+
+Aplicación estática para gestionar localizaciones personales. Se sirve desde `/gpsLoc/` junto con las demás webs del repositorio. Para probarla en local, sirve el repositorio por HTTP y abre `http://localhost:8000/gpsLoc/`.
+
+## Supabase
+
+En el [SQL Editor del proyecto compartido](https://supabase.com/dashboard/project/nxuqkvuvmllqihaefjky/sql), ejecuta [la migración de gpsLoc](../supabase/migrations/20261211120000_gps_loc.sql) una vez. Para autorizar una cuenta existente de Supabase Auth, usa su UUID de Authentication → Users.
+
+```sql
+insert into public.gps_usuarios_autorizados (user_id)
+values ('UUID-DE-AUTHENTICATION')
+on conflict (user_id) do update set activo = true;
+```
+
+El acceso sigue el modelo de FinTin, con correo y contraseña de Supabase Auth, sesión local de 12 horas y autorización explícita por aplicación. Cada usuario puede consultar y modificar sus propias categorías y localizaciones. Para eliminar una categoría con localizaciones, primero reasígnalas a otra.
+
+## Mapas e instalación
+
+Google Maps usa primero el enlace guardado, luego las coordenadas y por último la dirección. Waze usa las coordenadas o, si faltan, la dirección. El visor de gpsLoc muestra OpenStreetMap y consulta Nominatim al abrir una dirección sin coordenadas. Un enlace corto guardado por sí solo sirve para Google Maps y requiere coordenadas o dirección para el visor.
+
+La instalación requiere HTTPS o localhost. En iOS, abre la web en Safari y usa Compartir → Añadir a pantalla de inicio. El service worker almacena los archivos estáticos de gpsLoc. El acceso a Supabase y los mapas requieren conexión.
