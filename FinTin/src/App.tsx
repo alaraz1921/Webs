@@ -10,7 +10,8 @@ import {
   Settings as SettingsIcon,
   LogOut,
   ArrowUpRight,
-  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   BarChart3,
   Landmark,
   CreditCard,
@@ -421,25 +422,40 @@ function Workspace({ session }: { session: Session }) {
   if (!summaryCurrencies.length) summaryCurrencies.push("EUR");
   return (
     <div className={menu ? "app menu-open" : "app menu-closed"}>
-      <aside
-        id="navigation-panel"
-        hidden={!menu}
-        className={menu ? "sidebar open" : "sidebar"}
-      >
-        <Brand />
-        <nav aria-label="Principal">
+      <aside className="sidebar">
+        <div className="sidebar-heading">
+          {menu && <Brand />}
+          <button
+            type="button"
+            className="menu-toggle"
+            aria-label={menu ? "Plegar menú" : "Desplegar menú"}
+            title={menu ? "Plegar menú" : "Desplegar menú"}
+            aria-expanded={menu}
+            aria-controls="navigation-panel"
+            onClick={() => setMenu(!menu)}
+          >
+            {menu ? <PanelLeftClose size={19} /> : <PanelLeftOpen size={19} />}
+          </button>
+        </div>
+        <nav id="navigation-panel" aria-label="Principal">
           {pages.map((p) => (
             <div key={p.id}>
               <a
                 href={"#" + p.id}
-                className={page.id === p.id ? "active" : ""}
+                className={
+                  page.id === p.id || (p.id === "configuracion" && settingsPage)
+                    ? "active"
+                    : ""
+                }
                 aria-current={page.id === p.id ? "page" : undefined}
+                aria-label={p.name}
+                title={menu ? undefined : p.name}
               >
                 <p.icon size={19} />
-                {p.name}
-                {page.id === p.id && <span className="nav-dot" />}
+                {menu && <span>{p.name}</span>}
+                {menu && page.id === p.id && <span className="nav-dot" />}
               </a>
-              {p.id === "configuracion" && (
+              {menu && p.id === "configuracion" && (
                 <div
                   className="settings-subnav"
                   role="group"
@@ -460,25 +476,30 @@ function Workspace({ session }: { session: Session }) {
             </div>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <div className="user">
-            <div className="avatar">
-              {session.user.email?.[0].toUpperCase() || "U"}
+        {menu && (
+          <div className="sidebar-bottom">
+            <div className="user">
+              <div className="avatar">
+                {session.user.email?.[0].toUpperCase() || "U"}
+              </div>
+              <div>
+                <b>Mi espacio</b>
+                <small title={session.user.email}>{session.user.email}</small>
+              </div>
+              <button
+                aria-label="Cerrar sesión"
+                onClick={() => {
+                  void client().auth.signOut({ scope: "local" });
+                }}
+              >
+                <LogOut size={17} />
+              </button>
             </div>
-            <div>
-              <b>Mi espacio</b>
-              <small title={session.user.email}>{session.user.email}</small>
+            <div className="connection">
+              <i aria-hidden="true" /> Conexión privada
             </div>
-            <button
-              aria-label="Cerrar sesión"
-              onClick={() => {
-                void client().auth.signOut({ scope: "local" });
-              }}
-            >
-              <LogOut size={17} />
-            </button>
           </div>
-        </div>
+        )}
       </aside>
       {menu && (
         <button
@@ -488,27 +509,6 @@ function Workspace({ session }: { session: Session }) {
         />
       )}
       <div className="workspace">
-        <header className="topbar">
-          <button
-            className="menu-toggle"
-            aria-label={menu ? "Ocultar menú" : "Mostrar menú"}
-            aria-expanded={menu}
-            aria-controls="navigation-panel"
-            onClick={() => setMenu(!menu)}
-          >
-            <Menu />
-          </button>
-          <span>
-            FinTin{" "}
-            <span className="muted">
-              / {settingsPage ? "Configuración / " : ""}
-              {page.name}
-            </span>
-          </span>
-          <span className="connection">
-            <i /> Conexión privada
-          </span>
-        </header>
         <main className="content">
           <div className="page-heading">
             <div>

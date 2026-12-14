@@ -539,7 +539,7 @@ describe("Continuidad de sesión y autorización", () => {
       password: "clave-ficticia",
     });
   });
-  it("oculta y despliega el menú de escritorio sin perder filtros ni navegación", async () => {
+  it("pliega el menú de escritorio a iconos sin perder filtros ni navegación", async () => {
     render(<App />);
     const u = userEvent.setup();
     await screen.findByRole("button", { name: "12,00 €" });
@@ -549,35 +549,47 @@ describe("Continuidad de sesión y autorización", () => {
     await u.click(screen.getByRole("link", { name: "Movimientos" }));
     const search = await screen.findByLabelText("Buscar concepto");
     await u.type(search, "Filtro ficticio");
-    await u.click(screen.getByRole("button", { name: "Ocultar menú" }));
-    expect(screen.queryByRole("navigation", { name: "Principal" })).toBeNull();
+    const sidebar = screen.getByRole("complementary");
+    const principal = within(sidebar).getByRole("navigation", {
+      name: "Principal",
+    });
+    expect(within(sidebar).getByText("Conexión privada")).toBeTruthy();
+    expect(document.querySelector(".topbar")).toBeNull();
+    await u.click(within(sidebar).getByRole("button", { name: "Plegar menú" }));
+    expect(
+      within(principal).getByRole("link", { name: "Movimientos" }).textContent,
+    ).toBe("");
     expect(
       screen
-        .getByRole("button", { name: "Mostrar menú" })
+        .getByRole("button", { name: "Desplegar menú" })
         .getAttribute("aria-expanded"),
     ).toBe("false");
     expect(screen.getByLabelText("Buscar concepto")).toBe(search);
-    await u.click(screen.getByRole("button", { name: "Mostrar menú" }));
+    await u.click(screen.getByRole("button", { name: "Desplegar menú" }));
     expect(screen.getByRole("navigation", { name: "Principal" })).toBeTruthy();
     expect((search as HTMLInputElement).value).toBe("Filtro ficticio");
     await u.click(screen.getByRole("link", { name: "Configuración" }));
     await screen.findByRole("heading", { name: "Cuentas y saldo de partida" });
     expect(
       screen
-        .getByRole("button", { name: "Ocultar menú" })
+        .getByRole("button", { name: "Plegar menú" })
         .getAttribute("aria-expanded"),
     ).toBe("true");
   });
-  it("inicia el menú plegado en móvil y lo cierra después de navegar", async () => {
+  it("mantiene los iconos en móvil y pliega el menú después de navegar", async () => {
     vi.stubGlobal("innerWidth", 390);
     render(<App />);
     const u = userEvent.setup();
     await screen.findByRole("button", { name: "12,00 €" });
-    expect(screen.queryByRole("navigation", { name: "Principal" })).toBeNull();
-    await u.click(screen.getByRole("button", { name: "Mostrar menú" }));
+    expect(screen.getByRole("link", { name: "Movimientos" }).textContent).toBe(
+      "",
+    );
+    await u.click(screen.getByRole("button", { name: "Desplegar menú" }));
     await u.click(screen.getByRole("link", { name: "Movimientos" }));
     await screen.findByLabelText("Buscar concepto");
-    expect(screen.queryByRole("navigation", { name: "Principal" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Movimientos" }).textContent).toBe(
+      "",
+    );
   });
   it("conserva filtros, paginación y nodos al repetir SIGNED_IN por recuperar foco", async () => {
     render(<App />);
