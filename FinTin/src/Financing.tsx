@@ -189,7 +189,7 @@ export function FinancingPage({ uid }: { uid: string }) {
       </Panel>
       {!busy && !error && selected && (
         <>
-          <div className="print-only print-heading">
+          <div className="print-only print-heading financing-print-heading">
             <div className="print-title">
               <img src={fintinLogo} alt="" />
               <h1>FinTin · Financiera</h1>

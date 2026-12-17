@@ -113,9 +113,9 @@ Resumen incluye bajo los totales las tarjetas de saldo calculado de Cuentas, Tar
 
 Encima del cuadrante de Cuentas se muestran tarjetas con el saldo calculado por tipo de producto y el total de cuentas, usando el último cierre disponible del ejercicio y los filtros de cuenta y moneda. Todas las tarjetas usan la misma fecha; el recuento indica cuántas cuentas tienen cierre en ella. Si no existe cierre, aparece «—». Estas tarjetas se incluyen en el PDF de Cuentas.
 
-En Financiera, «Imprimir» en el detalle incluye el cuadro de la financiación seleccionada y su tabla de pagos con las notas completas.
+En Financiera, «Imprimir» en el detalle incluye el cuadro de la financiación seleccionada y su tabla de pagos con las notas completas en A4 vertical.
 
-El navegador abre su diálogo de impresión: elegir «Guardar como PDF» para obtener el archivo. La hoja se configura en A4 horizontal, con cuadrícula y cabeceras repetidas cuando una tabla ocupa varias páginas. Los datos consultados para imprimir se mantienen solo en memoria y se liberan al cerrar el diálogo.
+El navegador abre su diálogo de impresión: elegir «Guardar como PDF» para obtener el archivo. Las hojas de Resumen, Cuentas y Movimientos se configuran en A4 horizontal. Las tablas tienen cuadrícula y sus cabeceras se repiten cuando ocupan varias páginas. Los datos consultados para imprimir se mantienen solo en memoria y se liberan al cerrar el diálogo.
 
 ## Verificación
 

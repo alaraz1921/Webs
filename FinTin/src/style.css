@@ -1363,6 +1363,9 @@ h1 {
   size: A4 landscape;
   margin: 9mm;
 }
+@page financing {
+  size: A4 portrait;
+}
 .mirror-chart {
   margin: 0;
 }
@@ -1432,6 +1435,9 @@ h1 {
     background: white;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+  body:has(.financing-print-heading) {
+    page: financing;
   }
   .app {
     display: block;
@@ -1578,6 +1584,9 @@ h1 {
   .financing-stat-row,
   .financing-chart {
     break-inside: avoid;
+  }
+  .financing-chart {
+    flex-basis: 70mm;
   }
   .matrix th:first-child,
   .year-matrix th:first-child {
