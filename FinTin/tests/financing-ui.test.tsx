@@ -112,6 +112,23 @@ it("registra un pago en la compra elegida y actualiza sus importes y cuotas", as
   expect(payments[1].importe).toBe("-15.25");
   expect(within(updated).getByRole("cell", { name: "25,25 €" })).toBeTruthy();
   expect(within(updated).getByRole("cell", { name: "74,75 €" })).toBeTruthy();
+  const print = vi.spyOn(window, "print").mockImplementation(() => {});
+  await user.click(within(detail).getByRole("button", { name: "Imprimir" }));
+  expect(print).toHaveBeenCalledOnce();
+  expect(detail.closest(".print-exclude")).toBeNull();
+  expect(updated.closest(".print-exclude")).toBeTruthy();
+  const printedPayments = screen.getByRole("table", {
+    name: "Pagos realizados",
+  });
+  expect(printedPayments.closest(".print-exclude")).toBeNull();
+  expect(
+    within(printedPayments).getByRole("cell", { name: "-15,25 €" }),
+  ).toBeTruthy();
+  expect(
+    within(printedPayments)
+      .getByRole("columnheader", { name: "Acciones" })
+      .classList.contains("print-exclude"),
+  ).toBe(true);
   await user.click(screen.getByRole("rowheader", { name: "Compra A" }));
   expect(screen.queryByRole("cell", { name: "Primera cuota" })).toBeNull();
 });

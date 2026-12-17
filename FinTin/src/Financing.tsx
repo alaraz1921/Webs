@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Printer } from "lucide-react";
 import Decimal from "decimal.js";
 import { remove, save } from "./api";
 import {
@@ -18,6 +18,7 @@ import {
 } from "./ContractForms";
 import { SortHeader, sortRows, useTableSort } from "./sorting";
 import { ConfirmDelete, Empty, ErrorBox, Field, Panel, text } from "./ui";
+import fintinLogo from "./fintin-logo.png";
 
 const table = "financiaciones";
 const paymentsTable = "financiacion_pagos";
@@ -91,6 +92,7 @@ export function FinancingPage({ uid }: { uid: string }) {
     <>
       <Panel
         title="Compras financiadas"
+        className="print-exclude"
         actions={
           <button className="primary" onClick={() => setEditor(null)}>
             Nueva financiación
@@ -186,13 +188,24 @@ export function FinancingPage({ uid }: { uid: string }) {
         )}
       </Panel>
       {!busy && !error && selected && (
-        <FinancingDetails financing={selected} payments={selectedPayments} />
+        <>
+          <div className="print-only print-heading">
+            <div className="print-title">
+              <img src={fintinLogo} alt="" />
+              <h1>FinTin · Financiera</h1>
+            </div>
+          </div>
+          <FinancingDetails financing={selected} payments={selectedPayments} />
+        </>
       )}
       {!busy && !error && selected && (
         <Panel
           title={`Pagos de ${selected.nombre}`}
           actions={
-            <button className="primary" onClick={() => setPaymentEditor(null)}>
+            <button
+              className="primary print-exclude"
+              onClick={() => setPaymentEditor(null)}
+            >
               Registrar pago
             </button>
           }
@@ -200,7 +213,7 @@ export function FinancingPage({ uid }: { uid: string }) {
           {selectedPayments.length ? (
             <div className="table-wrap">
               <table
-                className="compact-table contract-table"
+                className="compact-table contract-table financing-payments"
                 aria-label="Pagos realizados"
               >
                 <thead>
@@ -214,7 +227,9 @@ export function FinancingPage({ uid }: { uid: string }) {
                         {...paymentSorting}
                       />
                     ))}
-                    <th>Acciones</th>
+                    <th scope="col" className="print-exclude">
+                      Acciones
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -231,7 +246,7 @@ export function FinancingPage({ uid }: { uid: string }) {
                           {payment.nota}
                         </span>
                       </td>
-                      <td className="contract-actions">
+                      <td className="contract-actions print-exclude">
                         <button
                           type="button"
                           className="contract-icon"
@@ -398,7 +413,18 @@ function FinancingDetails({
     ["Cuotas pendientes", totals.installments ?? "Sin indicar"],
   ] as const;
   return (
-    <Panel title={`Detalle de ${financing.nombre}`}>
+    <Panel
+      title={`Detalle de ${financing.nombre}`}
+      actions={
+        <button
+          type="button"
+          className="print-exclude"
+          onClick={() => window.print()}
+        >
+          <Printer size={16} aria-hidden="true" /> Imprimir
+        </button>
+      }
+    >
       <div className="financing-detail-body">
         <div className="financing-detail-data">
           {[amounts, installments].map((row, i) => (

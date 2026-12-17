@@ -1441,6 +1441,7 @@ h1 {
   .page-heading,
   .context-bar,
   .movement-screen,
+  .print-exclude,
   .chart-filters,
   .chart-period-filter,
   .chart-details,
@@ -1557,6 +1558,26 @@ h1 {
   }
   table thead th {
     background: #f1f5f9;
+  }
+  .financing-payments th:nth-child(-n + 2) {
+    width: 15%;
+  }
+  .financing-payments .sort-heading {
+    display: inline;
+    padding: 0;
+    font: inherit;
+  }
+  .financing-payments .sort-heading span {
+    display: none;
+  }
+  .financing-payments .financing-note {
+    max-width: none;
+    overflow: visible;
+    white-space: pre-wrap;
+  }
+  .financing-stat-row,
+  .financing-chart {
+    break-inside: avoid;
   }
   .matrix th:first-child,
   .year-matrix th:first-child {
