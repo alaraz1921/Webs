@@ -21,6 +21,11 @@ import type { MasterProps } from "./Settings";
 import { SummaryCharts, type ChartPeriods } from "./SummaryCharts";
 import { AccountBalanceCards } from "./AccountBalanceCards";
 import { completedMonths, dateInMadrid } from "./chart-data";
+import {
+  ControlIndicator,
+  MonthlyControls,
+  useMonthlyControls,
+} from "./MonthlyControls";
 export interface YearProps extends MasterProps {
   year: number;
   currency: string;
@@ -51,6 +56,12 @@ export function Summary({
 }: YearProps) {
   const open: YearProps["open"] = (filters) =>
     navigate({ ...filters, currency });
+  const controls = useMonthlyControls(
+    uid,
+    year,
+    month && !account && !entity ? currency : "",
+  );
+  const control = controls.rows.find((row) => row.mes === Number(month));
   const visibleMonths = months
     .map((name, i) => ({ name, i }))
     .filter((m) => !month || m.i + 1 === Number(month));
@@ -118,6 +129,7 @@ export function Summary({
   return (
     <>
       <ErrorBox error={error} />
+      <ErrorBox error={controls.error} />
       {busy ? (
         <Empty>Cargando resumen…</Empty>
       ) : (
@@ -137,7 +149,14 @@ export function Summary({
                       key={key}
                       aria-label={"Total " + label}
                     >
-                      <span>{label}</span>
+                      <span>
+                        {label}
+                        <ControlIndicator
+                          actual={t[key]}
+                          expected={control?.[key]}
+                          currency={currency}
+                        />
+                      </span>
                       <strong
                         className={
                           key === "ingreso"
@@ -592,6 +611,15 @@ export function AccountsPage(props: YearProps & { reconcile?: boolean }) {
                   </article>
                 ))}
               </div>
+            )}
+            {reconcile && currency && !error && (
+              <MonthlyControls
+                key={`${uid}|${year}|${currency}`}
+                uid={uid}
+                year={year}
+                currency={currency}
+                movements={flows}
+              />
             )}
             <Panel
               title={

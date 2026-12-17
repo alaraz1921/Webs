@@ -41,6 +41,14 @@ export interface Movement {
   nombre_producto_csv?: string | null;
   tipo_producto_csv?: string | null;
 }
+export interface MonthlyControl {
+  mes: number;
+  ingreso: string;
+  gasto: string;
+  balance: string;
+  no_computable: string;
+}
+
 export interface Balance {
   id: string;
   cuenta_id: string;

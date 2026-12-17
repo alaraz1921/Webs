@@ -1253,6 +1253,20 @@ h1 {
 .year-matrix td {
   min-width: 92px;
 }
+.control-amount {
+  white-space: nowrap;
+}
+.control-indicator {
+  display: inline-flex;
+  margin-inline-start: 0.3em;
+  vertical-align: middle;
+}
+.control-indicator.positive {
+  color: #15803d;
+}
+.control-indicator.negative {
+  color: #dc2626;
+}
 .year-matrix td,
 .year-matrix th {
   padding-left: 5px;

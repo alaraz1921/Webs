@@ -56,7 +56,7 @@ it("registra un pago en la compra elegida y actualiza sus importes y cuotas", as
       : [...payments],
   );
   api.save.mockImplementation(async (_, __, payment) => {
-    payments.push({ id: "p", ...payment });
+    payments.push({ id: `p${payments.length + 1}`, ...payment });
   });
   const user = userEvent.setup();
   render(<FinancingPage uid="owner" />);
@@ -98,6 +98,20 @@ it("registra un pago en la compra elegida y actualiza sus importes y cuotas", as
     "Pagos realizados1",
     "Cuotas pendientes1",
   ]);
+  await user.click(screen.getByRole("button", { name: "Registrar pago" }));
+  const adjustment = within(
+    screen.getByRole("dialog", { name: "Registrar pago" }),
+  );
+  await user.type(adjustment.getByLabelText("Fecha"), "2026-12-01");
+  await user.type(adjustment.getByLabelText("Importe (€)"), "-15,25");
+  await user.type(adjustment.getByLabelText("Nota"), "Ajuste por devolución");
+  await user.click(adjustment.getByRole("button", { name: "Guardar" }));
+  expect(
+    await screen.findByRole("cell", { name: "Ajuste por devolución" }),
+  ).toBeTruthy();
+  expect(payments[1].importe).toBe("-15.25");
+  expect(within(updated).getByRole("cell", { name: "25,25 €" })).toBeTruthy();
+  expect(within(updated).getByRole("cell", { name: "74,75 €" })).toBeTruthy();
   await user.click(screen.getByRole("rowheader", { name: "Compra A" }));
   expect(screen.queryByRole("cell", { name: "Primera cuota" })).toBeNull();
 });

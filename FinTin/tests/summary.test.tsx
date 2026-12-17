@@ -101,6 +101,39 @@ const numbers = (table: HTMLElement, name: string | RegExp) =>
   within(within(table).getByRole("row", { name }))
     .getAllByRole("cell")
     .map((c) => c.textContent);
+it("solo verifica las tarjetas al ver un mes de todas las cuentas de la moneda", async () => {
+  api.list.mockImplementation(async (table) =>
+    table === "controles_mensuales"
+      ? [
+          {
+            mes: 1,
+            ingreso: "600.00",
+            gasto: "-25.00",
+            balance: "575.00",
+            no_computable: "0.00",
+          },
+        ]
+      : [],
+  );
+  const view = render(<Summary {...props} month="01" account="" />);
+  const income = within(
+    await screen.findByRole("article", { name: "Total Ingresos" }),
+  );
+  expect(
+    await income.findByRole("img", {
+      name: "Coincide con el importe de control",
+    }),
+  ).toBeTruthy();
+  expect(
+    within(
+      screen.getByRole("article", { name: "Total No computables" }),
+    ).getByRole("img", { name: "No coincide con el importe de control" }),
+  ).toBeTruthy();
+  view.rerender(<Summary {...props} month="01" />);
+  expect(income.queryByRole("img")).toBeNull();
+  view.rerender(<Summary {...props} account="" />);
+  expect(income.queryByRole("img")).toBeNull();
+});
 describe("Resumen separado por tipos", () => {
   it("calcula las medias solo con meses cerrados al consultar el ejercicio", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });

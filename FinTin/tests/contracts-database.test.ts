@@ -30,6 +30,9 @@ it("aísla depósitos, financiaciones y pagos y rechaza un pago enlazado a otro 
     await db.exec("RESET ROLE");
     await db.exec(migration("20261126000002_fintin_detalles_contratos.sql"));
     await db.exec(migration("20261203000001_fintin_cuotas_opcionales.sql"));
+    await db.exec(
+      migration("20261217000001_fintin_ajustes_y_controles_mensuales.sql"),
+    );
     await db.exec("SET ROLE authenticated");
     const newPurchase = await db.query(
       "INSERT INTO public.fintin_financiaciones(nombre, importe_compra) VALUES ('Sin cuotas', 100) RETURNING total_cuotas, fecha_inicio, fecha_fin",
@@ -72,12 +75,47 @@ it("aísla depósitos, financiaciones y pagos y rechaza un pago enlazado a otro 
       );
       expect(privileges.rows).toEqual([{ allowed: false }]);
     }
+    await db.exec(`
+      INSERT INTO public.fintin_financiacion_pagos(financiacion_id, fecha, importe)
+        VALUES ('${financing}', '2026-12-01', -15.25);
+      INSERT INTO public.fintin_controles_mensuales(ejercicio, moneda, mes, ingreso, gasto, balance, no_computable)
+        VALUES (2026, 'EUR', 12, 100, -15.25, 85.75, 0)
+        ON CONFLICT (user_id, ejercicio, moneda, mes) DO UPDATE SET balance = excluded.balance;
+      INSERT INTO public.fintin_controles_mensuales(ejercicio, moneda, mes, ingreso, gasto, balance, no_computable)
+        VALUES (2026, 'EUR', 12, 100, -15.25, 90, 0)
+        ON CONFLICT (user_id, ejercicio, moneda, mes) DO UPDATE SET balance = excluded.balance;
+    `);
+    expect(
+      (
+        await db.query(
+          "SELECT balance::text FROM public.fintin_controles_mensuales",
+        )
+      ).rows,
+    ).toEqual([{ balance: "90.00" }]);
+    expect(
+      (
+        await db.query(
+          "SELECT sum(importe)::text AS pagado FROM public.fintin_financiacion_pagos",
+        )
+      ).rows,
+    ).toEqual([{ pagado: "34.75" }]);
+    await expect(
+      db.exec(`INSERT INTO public.fintin_financiacion_pagos(financiacion_id, fecha, importe)
+        VALUES ('${financing}', '2026-12-01', 0)`),
+    ).rejects.toMatchObject({ code: "23514" });
     await expect(
       db.exec(
         `DELETE FROM public.fintin_financiaciones WHERE id = '${financing}'`,
       ),
     ).rejects.toMatchObject({ code: "23503" });
     await db.exec(`SET request.jwt.claim.sub='${other}'`);
+    expect(
+      (await db.query("SELECT * FROM public.fintin_controles_mensuales")).rows,
+    ).toEqual([]);
+    await expect(
+      db.exec(`INSERT INTO public.fintin_controles_mensuales
+      VALUES ('${owner}', 2026, 'EUR', 12, 0, 0, 0, 0)`),
+    ).rejects.toMatchObject({ code: "42501" });
     for (const table of tables) {
       expect(
         (await db.query(`SELECT id FROM public.fintin_${table}`)).rows,

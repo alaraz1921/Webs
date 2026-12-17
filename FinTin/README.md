@@ -97,6 +97,10 @@ Para el detalle de ambas pantallas, aplica a continuación [20261126000002_finti
 
 [20261203000001_fintin_cuotas_opcionales.sql](./supabase/migrations/20261203000001_fintin_cuotas_opcionales.sql) permite guardar financiaciones sin total de cuotas. Las dos fechas también son opcionales. Las cuotas pendientes quedan sin indicar hasta que se registre el total, aunque ya haya pagos.
 
+[20261217000001_fintin_ajustes_y_controles_mensuales.sql](./supabase/migrations/20261217000001_fintin_ajustes_y_controles_mensuales.sql) permite registrar devoluciones y otros ajustes como pagos negativos, y habilita los importes de control en Conciliación. Debe aplicarse antes de publicar esta versión. Los ajustes negativos reducen el importe pagado, y se sigue contando cada registro como una cuota.
+
+En «Conciliación», los importes de control se introducen desde la acción de edición de cada mes. Se guardan por ejercicio, moneda y usuario, para el conjunto de sus cuentas. Los gastos se introducen con el signo con el que aparecen en Resumen. Un check verde indica que el importe coincide con el total calculado a partir de los movimientos por fecha de valor. Un aspa roja indica que hay diferencia. En «Resumen» los indicadores aparecen al seleccionar el mes y consultar todas las cuentas de la moneda, sin filtros de cuenta ni de entidad.
+
 Depósitos calcula el vencimiento por meses naturales, ajustando al último día del mes cuando haga falta. El beneficio se estima con interés simple anual y la retención indicada (0 % si se deja el valor inicial). La liquidación se registra al recibir el abono y marca el depósito como vencido aunque el abono se haga antes de la fecha prevista. Pulsar una fila muestra el detalle y el progreso del plazo. En Financiera, al pulsar una fila se ven sus fechas, el detalle de lo pagado y pendiente y sus pagos. Cada pago cuenta como una cuota. Un importe pendiente negativo indica un pago superior al total de compra. Las cuotas pendientes se muestran como mínimo en cero. Para eliminar una compra con pagos, elimina primero esos pagos. Ambas pantallas usan euros y permiten ordenar las tablas por sus cabeceras.
 
 ## Informes e impresión

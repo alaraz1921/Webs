@@ -8,7 +8,7 @@ import {
   type Financing,
   type Payment,
 } from "./contracts";
-import { displayDate, moneyWithSymbol } from "./finance";
+import { amount, displayDate, moneyWithSymbol } from "./finance";
 import { alphabetical } from "./alphabetical";
 import {
   ContractEditor,
@@ -334,13 +334,16 @@ export function FinancingPage({ uid }: { uid: string }) {
           title={paymentEditor ? "Editar pago" : "Registrar pago"}
           onClose={() => setPaymentEditor(undefined)}
           onSave={async (data) => {
+            const paymentAmount = amount(text(data, "importe"));
+            if (new Decimal(paymentAmount).isZero())
+              throw new Error("El importe del pago debe ser distinto de cero.");
             await save(
               paymentsTable,
               uid,
               {
                 financiacion_id: selected.id,
                 fecha: text(data, "fecha"),
-                importe: positiveAmount(text(data, "importe")),
+                importe: paymentAmount,
                 nota: text(data, "nota"),
               },
               paymentEditor?.id,

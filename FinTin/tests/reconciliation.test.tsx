@@ -13,6 +13,7 @@ import type { Account, Balance, Movement, Reconciliation } from "../src/types";
 const api = vi.hoisted(() => ({
   list: vi.fn(),
   annual: vi.fn(),
+  saveMonthlyControl: vi.fn(),
   save: vi.fn(),
   remove: vi.fn(),
 }));
@@ -62,6 +63,61 @@ const movement = (
   categoria_csv: "",
   nota: "",
   origen: "manual",
+});
+
+it("edita los importes de un mes y compara cada control con los movimientos de su moneda", async () => {
+  const user = userEvent.setup();
+  api.annual.mockResolvedValue([
+    {
+      ...movement("income", "a", "2026-01-10", "2026-02-01", "100.10"),
+      tipo_movimiento: "ingreso",
+    },
+    {
+      ...movement("expense", "b", "2026-01-11", "2026-01-11", "-20.10"),
+      tipo_movimiento: "gasto",
+    },
+    {
+      ...movement("usd", "c", "2026-01-12", "2026-01-12", "45.00"),
+      moneda: "USD",
+    },
+  ]);
+  api.saveMonthlyControl.mockResolvedValue(undefined);
+  render(<AccountsPage {...props} account="a" />);
+
+  const table = await screen.findByRole("table", {
+    name: "Importes de control mensuales",
+  });
+  const grid = within(table);
+  expect(grid.getAllByRole("columnheader")).toHaveLength(13);
+  expect(grid.queryAllByRole("img")).toHaveLength(0);
+  const edit = grid.getByRole("button", { name: /editar importes de enero/i });
+  await user.click(edit);
+  const dialog = within(
+    screen.getByRole("dialog", { name: /importes de control de enero/i }),
+  );
+  await user.type(dialog.getByLabelText("Ingresos"), "100,10");
+  await user.type(dialog.getByLabelText("Gastos"), "-20,10");
+  await user.type(dialog.getByLabelText("Neto"), "81");
+  await user.type(dialog.getByLabelText("No computable"), "0");
+  await user.click(dialog.getByRole("button", { name: "Guardar" }));
+  expect(api.saveMonthlyControl).toHaveBeenCalledWith("owner", 2026, "EUR", {
+    mes: 1,
+    ingreso: "100.10",
+    gasto: "-20.10",
+    balance: "81.00",
+    no_computable: "0.00",
+  });
+  expect(
+    grid.getAllByRole("img", { name: "Coincide con el importe de control" }),
+  ).toHaveLength(3);
+  expect(
+    grid.getByRole("img", { name: "No coincide con el importe de control" }),
+  ).toBeTruthy();
+  await user.click(edit);
+  expect(screen.getByRole("textbox", { name: "Neto" })).toHaveProperty(
+    "value",
+    "81,00",
+  );
 });
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -124,7 +180,7 @@ beforeEach(() => {
     },
   ];
   api.list.mockImplementation(async (t) =>
-    t === "saldos" ? balances : closures,
+    t === "saldos" ? balances : t === "v_conciliacion_mensual" ? closures : [],
   );
   api.annual.mockResolvedValue([]);
   api.save.mockResolvedValue(undefined);

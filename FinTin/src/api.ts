@@ -2,7 +2,7 @@ import { MAX_MANUAL_IMPORT_ROWS, type ManualImportRow } from "./manual-import";
 import { publicKey, validUrl } from "./config";
 import { authStorage, authStorageKey } from "./auth-session";
 import { createClient } from "@supabase/supabase-js";
-import type { Account, CsvRow, Movement } from "./types";
+import type { Account, CsvRow, MonthlyControl, Movement } from "./types";
 import Decimal from "decimal.js";
 import { isCrossMonthMovement } from "./finance";
 import {
@@ -52,24 +52,56 @@ const selects: Record<string, string> = {
   movimientos:
     "id,user_id,cuenta_id,fecha_valor,fecha_operacion,importe::text,moneda,concepto,tipo_movimiento,categoria_id,categoria_csv,nota,origen,entidad_csv,nombre_producto_csv,tipo_producto_csv",
   saldos: "id,user_id,cuenta_id,fecha_corte,saldo_real::text,nota",
+  controles_mensuales:
+    "mes,ingreso::text,gasto::text,balance::text,no_computable::text",
   v_conciliacion_mensual:
     "user_id,cuenta_id,fecha_cierre,moneda,saldo_calculado::text,saldo_real::text,diferencia::text",
 };
-export async function list<T>(table: string, uid: string) {
+export async function list<T>(
+  table: string,
+  uid: string,
+  filters: Record<string, string | number> = {},
+) {
   const result: T[] = [];
+  const sortColumn =
+    table === "v_conciliacion_mensual"
+      ? "fecha_cierre"
+      : table === "controles_mensuales"
+        ? "mes"
+        : "id";
   for (let from = 0; ; from += 1000) {
+    let query = client()
+      .from("fintin_" + table)
+      .select(selects[table] || "*")
+      .eq("user_id", uid);
+    for (const [column, value] of Object.entries(filters))
+      query = query.eq(column, value);
+    const ordered = query.order(sortColumn);
     const data = checked(
-      await client()
-        .from("fintin_" + table)
-        .select(selects[table] || "*")
-        .eq("user_id", uid)
-        .order(table === "v_conciliacion_mensual" ? "fecha_cierre" : "id")
-        .order(table === "v_conciliacion_mensual" ? "cuenta_id" : "id")
-        .range(from, from + 999),
+      await (
+        table === "v_conciliacion_mensual"
+          ? ordered.order("cuenta_id")
+          : ordered
+      ).range(from, from + 999),
     ) as unknown as T[];
     result.push(...data);
     if (data.length < 1000) return result;
   }
+}
+export async function saveMonthlyControl(
+  uid: string,
+  year: number,
+  currency: string,
+  control: MonthlyControl,
+) {
+  checked(
+    await client()
+      .from("fintin_controles_mensuales")
+      .upsert(
+        { ...control, user_id: uid, ejercicio: year, moneda: currency },
+        { onConflict: "user_id,ejercicio,moneda,mes" },
+      ),
+  );
 }
 export async function save(
   table: string,
