@@ -196,6 +196,7 @@ Concentrador de proyectos y experiencias digitales:
 
 - Usa la banda superior compartida con enlace a `index.html` y menu hamburguesa con desplegable mas opaco para preservar la lectura sobre el fondo.
 - EvenTin enlaza a su pagina publicada.
+- gpsLoc enlaza a `gpsLoc/` con el icono de la aplicación.
 - EvenPic enlaza temporalmente a `coming-soon.html`.
 - Trastero enlaza a `https://www.alaraz1921.com/Trastero` como `TRASTER`.
 - Guia Abierta enlaza temporalmente a `coming-soon.html`.
@@ -243,35 +244,38 @@ Tipografias:
 - Permite buscar usuarios por nombre, alias o email.
 - Permite cambiar el rol general de `profiles.role` y los roles por proyecto en una ventana modal.
 - Permite crear usuarios nuevos desde un modal, escogiendo rol general, proyecto y rol del proyecto.
+- Para gpsLoc y FinTin, permite autorizar o retirar acceso en la ficha del usuario y autorizar una de estas aplicaciones al crear la cuenta. Las autorizaciones se guardan en las listas propias de cada aplicación.
 - Permite borrar usuarios mediante modal de confirmacion y la RPC `admin_delete_registered_user(uuid)`.
 - La creacion de usuarios invoca la Edge Function `admin-create-user`, que valida sesion admin y usa `SUPABASE_SERVICE_ROLE_KEY` solo en el entorno seguro de Supabase.
 
 Roles generales (`profiles.role`):
 
-- `admin`: acceso completo a `Privado/`, gestion de usuarios y operaciones administrativas protegidas por `public.is_admin()`. Tambien puede acceder como administrador a Bingo, Infiltrado y Trastero.
-- `member`: rol general intermedio reservado para futuros permisos globales. Actualmente no concede permisos especiales por si mismo; el acceso operativo depende de `project_members`.
-- `viewer`: rol general basico por defecto. No accede a `Privado/`; sus permisos dependen de los roles asignados por proyecto.
-- `trastero`: rol permitido en `profiles`, pero Trastero valida actualmente `admin` en el frontend. Para dar acceso real a Trastero hoy se usa `admin`, salvo que se ajuste Trastero para aceptar tambien `trastero`.
+- `admin`: entra en `Privado/`, administra usuarios y puede acceder a Bingo, Infiltrado, Trastero, TrackTin y al editor de EscapeTin sin una asignación de proyecto. En gpsLoc y FinTin necesita la autorización individual para entrar a su cuenta.
+- `member`: rol general reservado. El acceso a los proyectos se rige por los requisitos de cada uno.
+- `viewer`: rol general por defecto. Los permisos se asignan por proyecto o mediante autorización individual. Es el rol general exigido por Trastero para su combinación con `editor` del proyecto.
+- `trastero`: valor histórico admitido en la base. Se conserva para cuentas existentes. La comprobación actual de Trastero usa `admin` o la combinación `viewer` general y `editor` del proyecto.
 
 Roles por proyecto (`project_members.role`):
 
-- `owner`: rol maximo dentro de un proyecto concreto. Se trata como acceso operativo completo; en Bingo permite entrar al Monitor.
-- `editor`: rol operativo del proyecto. En Bingo permite entrar al Monitor.
-- `viewer`: rol de acceso/consulta del proyecto. En Infiltrado permite acceso al juego; en Bingo no permite entrar al Monitor porque este exige `owner` o `editor`.
-- Sin registro en `project_members`: sin acceso a ese proyecto.
+- `owner`, `editor` y `viewer` son valores de la asignación del proyecto. Cada aplicación decide cuáles admite y qué operaciones habilita.
 
-Asignaciones habituales:
+| Área | Acceso de una cuenta sin `admin` general |
+| --- | --- |
+| Zona privada | Reservada al `admin` general. |
+| Monitor de Bingo e Infiltrado | `viewer`, `editor` u `owner` en el proyecto activo correspondiente y acceso de Games validado o temporal vigente. Los tres valores superan el mismo control. |
+| TrackTin | Cualquiera de los tres roles en `tracktin` activo. Puede gestionar sus propios datos. |
+| Trastero | `viewer` general y `editor` en `trastero` activo. Puede gestionar sus propios registros. |
+| Editor de EscapeTin / Gincanas | `editor` u `owner` en `gincanas` activo y acceso de Games validado o temporal vigente. |
+| gpsLoc y FinTin | Una autorización activa por aplicación. Cada usuario gestiona sus propios datos. |
+| EvenTin | Usa otro Supabase. Su `admin` gestiona todos los eventos y su `user` el evento que tiene asignado. |
 
-- Usuario normal de juegos: `profiles.role = 'viewer'`.
-- Monitor Bingo: proyecto `bingo` con rol `editor` u `owner`.
-- Infiltrado: proyecto `infiltrado` con rol `viewer`, `editor` u `owner` segun el nivel operativo deseado.
-- Administracion global: `profiles.role = 'admin'`.
+El cartón de Bingo es público. En Infiltrado se puede entrar como invitado a una partida online mediante su código.
 
 ### Trastero
 
 `Trastero/` es una aplicacion privada mobile-first para gestionar carpetas anidadas, items y fotos:
 
-- Acceso exclusivo para usuarios autenticados con rol `admin`.
+- Acceso para `admin` general o `viewer` general con rol `editor` en el proyecto activo `trastero`.
 - Cada usuario solo puede gestionar sus propios registros mediante RLS y validaciones de relaciones.
 - La jerarquia funcional es libre: carpeta raiz, subcarpetas ilimitadas e items finales.
 - La navegacion usa `index.html?folder=` e `index.html?item=` con vuelta al padre.
@@ -308,12 +312,13 @@ bingo_partida_id
 - Requiere Supabase Auth y acceso al proyecto `bingo`.
 - Acepta el nombre de usuario o correo de cualquier usuario autorizado creado en Supabase.
 - Siempre valida la contraseña real configurada en Supabase Auth; no existen accesos demo especiales.
-- El rol `admin` y los miembros `owner` o `editor` del proyecto pueden gestionarlo.
+- El `admin` general y los miembros `viewer`, `owner` o `editor` del proyecto pueden gestionarlo, según las reglas de acceso de Games.
 - La validacion propia del Monitor caduca a las 24 horas y obliga a introducir de nuevo usuario y clave.
 - El acceso iniciado desde `games.html` tambien permite entrar al Monitor durante esas 24 horas.
 - Crea partidas, inicia el bloqueo de cartones y reinicia una partida conservando su id.
 - Persiste los numeros cantados por id de partida en `localStorage`.
-- Organiza los controles en dos filas: `Empezar/Reanudar/Pausar` con `Reiniciar`, y `Nuevo Id` con `Ir a Carton`; este ultimo vuelve al carton con confirmacion.
+- `Empezar` confirma el inicio y bloquea los cambios de cartón. Cada pulsación de `Sacar bola` extrae un número. El botón queda deshabilitado al salir la última bola.
+- `Reiniciar` conserva el identificador de partida, `Nuevo ID` crea otro e `Ir a cartón` vuelve al cartón con confirmación.
 
 Base de datos y PWA:
 

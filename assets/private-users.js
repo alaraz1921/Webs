@@ -2,6 +2,7 @@ const usersClient = window.websSupabase;
 
 const PROFILE_ROLES = ['admin', 'member', 'viewer'];
 const PROJECT_ROLES = ['', 'owner', 'editor', 'viewer'];
+const PERSONAL_APPS = { gpsloc: 'gpsLoc', fintin: 'FinTin' };
 
 const adminEmail = document.getElementById('users-admin-email');
 const searchInput = document.getElementById('users-search');
@@ -10,6 +11,7 @@ const messageBox = document.getElementById('users-admin-message');
 const editModal = document.getElementById('user-edit-modal');
 const editTitle = document.getElementById('user-edit-title');
 const editFields = document.getElementById('user-edit-fields');
+const editMessage = document.getElementById('user-edit-message');
 const editSave = document.getElementById('user-edit-save');
 const editCancel = document.getElementById('user-edit-cancel');
 const createOpen = document.getElementById('user-create-open');
@@ -114,7 +116,9 @@ function projectOptionList(selected = '') {
     return projects.filter((project) => project.is_active !== false).map((project) => {
         const label = project.name || project.slug;
         return `<option value="${project.id}"${project.id === selected ? ' selected' : ''}>${escapeHtml(label)}</option>`;
-    }).join('');
+    }).join('') + Object.entries(PERSONAL_APPS).map(([id, name]) =>
+        `<option value="${id}">${name}</option>`
+    ).join('');
 }
 
 function filteredProfiles() {
@@ -239,53 +243,30 @@ async function updateProfileRole(userId, role) {
     showUsersMessage('Rol general actualizado.');
 }
 
-async function updateProjectRole(userId, project, role, reload = true) {
+async function updateProjectRole(userId, project, role) {
     const existing = membershipFor(userId, project.id);
-    let result;
+    if ((existing?.role || '') === role) return;
+    const request = usersClient.from('project_members');
+    const result = await (role
+        ? request.upsert({ project_id: project.id, user_id: userId, role }, { onConflict: 'project_id,user_id' })
+        : request.delete().eq('project_id', project.id).eq('user_id', userId));
+    if (result.error) throw new Error(`No se pudo cambiar el rol en ${project.name || project.slug}.`);
 
-    if (!role && existing) {
-        result = await usersClient
-            .from('project_members')
-            .delete()
-            .eq('project_id', project.id)
-            .eq('user_id', userId);
-    } else if (role && existing) {
-        result = await usersClient
-            .from('project_members')
-            .update({ role })
-            .eq('project_id', project.id)
-            .eq('user_id', userId);
-    } else if (role) {
-        result = await usersClient
-            .from('project_members')
-            .insert({ project_id: project.id, user_id: userId, role });
-    } else {
-        return true;
-    }
-
-    if (result.error) {
-        if (reload) await loadAdminData();
-        showUsersMessage('No se pudo cambiar el rol del proyecto.', 'error');
-        return false;
-    }
-
-    if (reload) {
-        await loadAdminData();
-        showUsersMessage('Rol de proyecto actualizado.');
-    }
-    return true;
+    memberships = memberships.filter((item) => item !== existing);
+    if (role) memberships.push({ project_id: project.id, user_id: userId, role });
 }
 
 function profileLabel(profile) {
     return profile.display_name || profile.username || profile.email || 'Usuario';
 }
 
-function openEditModal(userId) {
+async function openEditModal(userId) {
     const profile = profiles.find((item) => item.id === userId);
     if (!profile) return;
     editingUserId = userId;
     editTitle.textContent = `${profileLabel(profile)} · ${profile.email || 'Sin email'}`;
     editFields.innerHTML = '';
+    editMessage.hidden = true;
 
     const profileWrapper = document.createElement('label');
     profileWrapper.textContent = 'Rol general';
@@ -308,7 +289,37 @@ function openEditModal(userId) {
         projectGrid.appendChild(wrapper);
     });
     editFields.appendChild(projectGrid);
+
+    const access = document.createElement('fieldset');
+    access.innerHTML = '<legend>Acceso a gpsLoc y FinTin</legend><p>Cargando autorizaciones…</p>';
+    editFields.appendChild(access);
     editModal.hidden = false;
+    editSave.disabled = true;
+
+    const { data, error } = await usersClient.rpc('admin_personal_app_access', { p_user_id: userId });
+    if (editingUserId !== userId || !access.isConnected) return;
+    editSave.disabled = false;
+
+    const status = access.querySelector('p');
+    if (error || !data) {
+        status.textContent = 'No se pudieron cargar las autorizaciones de gpsLoc y FinTin.';
+        return;
+    }
+    status.remove();
+    const appGrid = document.createElement('div');
+    appGrid.className = 'private-project-role-grid';
+    for (const [id, name] of Object.entries(PERSONAL_APPS)) {
+        const label = document.createElement('label');
+        label.textContent = name;
+        const select = document.createElement('select');
+        select.dataset.personalApp = id;
+        select.innerHTML = '<option value="false">Sin acceso</option><option value="true">Autorizado</option>';
+        select.value = String(data[id] === true);
+        select.dataset.saved = select.value;
+        label.appendChild(select);
+        appGrid.appendChild(label);
+    }
+    access.appendChild(appGrid);
 }
 
 function closeEditModal() {
@@ -318,18 +329,20 @@ function closeEditModal() {
 
 function openCreateModal() {
     clearUsersMessage();
-    const activeProjects = projects.filter((project) => project.is_active !== false);
-    if (!activeProjects.length) {
-        showUsersMessage('No hay proyectos activos para asignar al nuevo usuario.', 'error');
-        return;
-    }
-
     createForm.reset();
     createForm.elements.profile_role.innerHTML = optionList(PROFILE_ROLES, 'viewer');
-    createForm.elements.project_id.innerHTML = projectOptionList(activeProjects[0]?.id || '');
+    createForm.elements.project_id.innerHTML = projectOptionList();
     createForm.elements.project_role.innerHTML = optionList(PROJECT_ROLES.filter(Boolean), 'viewer');
+    updateCreateAccessChoice();
     createModal.hidden = false;
     createForm.elements.username.focus();
+}
+
+function updateCreateAccessChoice() {
+    const personal = Object.hasOwn(PERSONAL_APPS, createForm.elements.project_id.value);
+    document.getElementById('user-create-project-role').hidden = personal;
+    document.getElementById('user-create-personal-access').hidden = !personal;
+    createForm.elements.project_role.disabled = personal;
 }
 
 function closeCreateModal() {
@@ -350,7 +363,8 @@ async function createUser(event) {
         project_role: String(formData.get('project_role') || '')
     };
 
-    if (!payload.username || !payload.email || !payload.password || !payload.project_id || !payload.project_role) {
+    if (!payload.username || !payload.email || !payload.password || !payload.project_id
+        || (!Object.hasOwn(PERSONAL_APPS, payload.project_id) && !payload.project_role)) {
         showUsersMessage('Completa todos los datos del nuevo usuario.', 'error');
         return;
     }
@@ -377,31 +391,48 @@ async function createUser(event) {
 
 async function saveEditedRoles() {
     if (!editingUserId) return;
+    const userId = editingUserId;
     editSave.disabled = true;
-    clearUsersMessage();
+    editCancel.disabled = true;
+    editMessage.hidden = true;
 
-    const profileRole = document.getElementById('edit-profile-role').value;
-    const profileResult = await usersClient.from('profiles').update({ role: profileRole }).eq('id', editingUserId);
-    if (profileResult.error) {
-        editSave.disabled = false;
-        showUsersMessage('No se pudo cambiar el rol general.', 'error');
-        return;
-    }
-
-    const projectSelects = Array.from(editFields.querySelectorAll('[data-project-id]'));
-    for (const select of projectSelects) {
-        const project = projects.find((item) => item.id === select.dataset.projectId);
-        const updated = await updateProjectRole(editingUserId, project, select.value, false);
-        if (!updated) {
-            editSave.disabled = false;
-            return;
+    try {
+        for (const select of editFields.querySelectorAll('[data-project-id]')) {
+            const project = projects.find((item) => item.id === select.dataset.projectId);
+            await updateProjectRole(userId, project, select.value);
         }
-    }
 
-    closeEditModal();
-    editSave.disabled = false;
-    await loadAdminData();
-    showUsersMessage('Roles actualizados.');
+        const changes = [...editFields.querySelectorAll('[data-personal-app]')]
+            .filter((select) => select.value !== select.dataset.saved);
+        if (changes.length) {
+            const args = { p_user_id: userId };
+            for (const select of changes) args[`p_${select.dataset.personalApp}`] = select.value === 'true';
+            const { data, error } = await usersClient.rpc('admin_personal_app_access', args);
+            if (error || !data) throw new Error('No se pudieron guardar las autorizaciones de gpsLoc y FinTin.');
+            for (const select of changes) select.dataset.saved = String(data[select.dataset.personalApp]);
+        }
+
+        const profileRole = document.getElementById('edit-profile-role').value;
+        const profile = profiles.find((item) => item.id === userId);
+        if (profileRole !== profile.role) {
+            const { error } = await usersClient.from('profiles').update({ role: profileRole }).eq('id', userId);
+            if (error) throw new Error('No se pudo cambiar el rol general.');
+            if (userId === currentUserId && profileRole !== 'admin') {
+                window.location.replace('index.html');
+                return;
+            }
+        }
+
+        closeEditModal();
+        await loadAdminData();
+        showUsersMessage('Permisos actualizados.');
+    } catch (error) {
+        editMessage.textContent = error.message;
+        editMessage.hidden = false;
+    } finally {
+        editSave.disabled = false;
+        editCancel.disabled = false;
+    }
 }
 
 function openDeleteModal(userId) {
@@ -440,6 +471,7 @@ editSave.addEventListener('click', saveEditedRoles);
 editCancel.addEventListener('click', closeEditModal);
 createOpen.addEventListener('click', openCreateModal);
 createForm.addEventListener('submit', createUser);
+createForm.elements.project_id.addEventListener('change', updateCreateAccessChoice);
 createCancel.addEventListener('click', closeCreateModal);
 deleteConfirm.addEventListener('click', deleteUser);
 deleteCancel.addEventListener('click', closeDeleteModal);

@@ -40,6 +40,7 @@
                 <h2>Editar usuario</h2>
                 <p id="user-edit-title"></p>
                 <div id="user-edit-fields"></div>
+                <p id="user-edit-message" class="private-message" data-type="error" role="alert" hidden></p>
                 <div class="private-modal-actions">
                     <button type="button" id="user-edit-save">Guardar</button>
                     <button type="button" class="private-secondary-button" id="user-edit-cancel">Cancelar</button>
@@ -72,10 +73,11 @@
                         Proyecto
                         <select name="project_id" required></select>
                     </label>
-                    <label>
+                    <label id="user-create-project-role">
                         Rol en el proyecto
                         <select name="project_role" required></select>
                     </label>
+                    <p id="user-create-personal-access" hidden>Se autorizará el acceso a esta aplicación.</p>
                     <div class="private-modal-actions">
                         <button type="submit" id="user-create-submit">Crear usuario</button>
                         <button type="button" class="private-secondary-button" id="user-create-cancel">Cancelar</button>

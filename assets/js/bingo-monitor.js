@@ -4,8 +4,6 @@ const AUTH_DURATION_MS = 24 * 60 * 60 * 1000;
 
 let numerosDisponibles = Array.from({ length: 90 }, (_, indice) => indice + 1);
 let numerosCantados = [];
-let intervalo = null;
-let enMarcha = false;
 let partidaActual = null;
 
 async function resolverEmailAccesoBingo(usuario) {
@@ -201,7 +199,6 @@ function guardarEstadoMonitor() {
 }
 
 function cargarEstadoMonitor() {
-    detenerCanto();
     numerosCantados = JSON.parse(localStorage.getItem(claveEstadoMonitor()) || '[]');
     numerosDisponibles = Array.from({ length: 90 }, (_, indice) => indice + 1)
         .filter((numero) => !numerosCantados.includes(numero));
@@ -218,7 +215,6 @@ function cargarEstadoMonitor() {
 }
 
 function limpiarEstadoMonitor() {
-    detenerCanto();
     if (partidaActual) localStorage.removeItem(claveEstadoMonitor());
     numerosDisponibles = Array.from({ length: 90 }, (_, indice) => indice + 1);
     numerosCantados = [];
@@ -243,14 +239,8 @@ function inicializarPanel() {
 async function solicitarInicioPartida() {
     if (!partidaActual) return;
 
-    if (enMarcha) {
-        detenerCanto();
-        actualizarBotonControl();
-        return;
-    }
-
     if (partidaActual.iniciada) {
-        comenzarCanto();
+        sacarBola();
         return;
     }
 
@@ -268,49 +258,19 @@ async function solicitarInicioPartida() {
         }
 
         partidaActual = data;
-        comenzarCanto();
+        actualizarBotonControl();
     });
-}
-
-function comenzarCanto() {
-    if (numerosDisponibles.length === 0) {
-        mostrarAlertaMonitor('Se han cantado los 90 numeros. Fin de la partida.');
-        return;
-    }
-
-    enMarcha = true;
-    sacarBola();
-    intervalo = setInterval(sacarBola, 4000);
-    actualizarBotonControl();
-}
-
-function detenerCanto() {
-    clearInterval(intervalo);
-    intervalo = null;
-    enMarcha = false;
 }
 
 function actualizarBotonControl() {
     const boton = document.getElementById('btnControl');
-    if (!partidaActual?.iniciada) {
-        boton.textContent = 'EMPEZAR';
-        boton.className = 'btn-comenzar';
-    } else if (enMarcha) {
-        boton.textContent = 'PAUSAR';
-        boton.className = 'btn-pausar';
-    } else {
-        boton.textContent = 'REANUDAR';
-        boton.className = 'btn-comenzar';
-    }
+    const iniciada = partidaActual?.iniciada === true;
+    boton.textContent = iniciada ? 'SACAR BOLA' : 'EMPEZAR';
+    boton.disabled = !partidaActual || (iniciada && numerosDisponibles.length === 0);
 }
 
 function sacarBola() {
-    if (numerosDisponibles.length === 0) {
-        detenerCanto();
-        actualizarBotonControl();
-        mostrarAlertaMonitor('Se han cantado los 90 numeros. Fin de la partida.');
-        return;
-    }
+    if (!numerosDisponibles.length) return;
 
     const indice = Math.floor(Math.random() * numerosDisponibles.length);
     const bola = numerosDisponibles.splice(indice, 1)[0];
@@ -319,6 +279,10 @@ function sacarBola() {
     document.getElementById('bolaActual').textContent = bola;
     document.getElementById(`bola-${bola}`)?.classList.add('cantado');
     guardarEstadoMonitor();
+    if (!numerosDisponibles.length) {
+        actualizarBotonControl();
+        mostrarAlertaMonitor('Se han cantado los 90 números. Fin de la partida.');
+    }
 }
 
 function solicitarReinicioPartida() {
@@ -382,7 +346,7 @@ function cerrarAlertaMonitor() {
 }
 
 function mostrarAyudaMonitor() {
-    mostrarAlertaMonitor('Inicia la partida para bloquear los cambios de carton. Reiniciar conserva el id actual y permite nuevos cartones. Nueva partida genera un id distinto.');
+    mostrarAlertaMonitor('Inicia la partida para bloquear los cambios de cartón. Pulsa Sacar bola para cada extracción. Reiniciar conserva el id actual y permite nuevos cartones. Nueva partida genera un id distinto.');
 }
 
 window.addEventListener('load', () => {

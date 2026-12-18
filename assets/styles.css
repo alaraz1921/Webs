@@ -2808,6 +2808,10 @@ body.private-page .private-modal-form {
     gap: 4px;
 }
 
+body.private-page .private-modal-form > [hidden] {
+    display: none;
+}
+
 body.private-page .private-modal-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

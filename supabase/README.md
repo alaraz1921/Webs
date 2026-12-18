@@ -99,6 +99,10 @@ La migracion `20260619170000_admin_user_management.sql` crea la RPC `admin_delet
 
 Los cambios de rol general se aplican sobre `profiles.role`. Los cambios de rol por proyecto se aplican sobre `project_members.role`.
 
+Para gestionar gpsLoc y FinTin desde `Privado/usuarios.html`, aplica [la migración de autorizaciones](migrations/20261217130000_admin_personal_app_access.sql) después de las migraciones iniciales de ambas aplicaciones. Habilita la consulta, activación y revocación de sus autorizaciones desde una sesión `admin` mediante la RPC `admin_personal_app_access`. Conserva las autorizaciones existentes. Despliega también la versión actualizada de `admin-create-user` para poder elegir gpsLoc o FinTin al dar de alta una cuenta.
+
+Consulta [la tabla de acceso por proyecto](../PROJECT_CONTEXT.md#zona-privada) para elegir el rol general, el rol de proyecto o la autorización individual correspondiente.
+
 ## Registro compartido de Games
 
 La migracion `20260612100000_games_self_registration.sql`, actualizada por `20260622110000_games_viewer_roles_for_bingo.sql`, amplia el alta de usuarios para que los registros solicitados desde `games.html` reciban automaticamente acceso `viewer` al Monitor de Bingo y a Infiltrado.

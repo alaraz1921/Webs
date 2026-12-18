@@ -85,6 +85,8 @@ serve(async (request) => {
     const profileRole = cleanText(payload.profile_role) || "viewer";
     const projectId = cleanText(payload.project_id);
     const projectRole = cleanText(payload.project_role);
+    const personalTable = projectId === "gpsloc" ? "gps_usuarios_autorizados"
+        : projectId === "fintin" ? "fintin_usuarios_autorizados" : null;
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return jsonResponse({ ok: false, message: "Email no valido." }, 400);
@@ -102,7 +104,7 @@ serve(async (request) => {
         return jsonResponse({ ok: false, message: "Rol general no valido." }, 400);
     }
 
-    if (!projectId || !PROJECT_ROLES.has(projectRole)) {
+    if (!projectId || (personalTable ? Boolean(projectRole) : !PROJECT_ROLES.has(projectRole))) {
         return jsonResponse({ ok: false, message: "Selecciona proyecto y rol del proyecto." }, 400);
     }
 
@@ -121,14 +123,16 @@ serve(async (request) => {
         return jsonResponse({ ok: false, message: "El nombre de usuario ya esta en uso." }, 409);
     }
 
-    const { data: project, error: projectError } = await adminClient
-        .from("app_projects")
-        .select("id, is_active")
-        .eq("id", projectId)
-        .single();
+    if (!personalTable) {
+        const { data: project, error: projectError } = await adminClient
+            .from("app_projects")
+            .select("id, is_active")
+            .eq("id", projectId)
+            .single();
 
-    if (projectError || !project?.is_active) {
-        return jsonResponse({ ok: false, message: "Proyecto no valido o inactivo." }, 400);
+        if (projectError || !project?.is_active) {
+            return jsonResponse({ ok: false, message: "Proyecto no valido o inactivo." }, 400);
+        }
     }
 
     const { data: createdUser, error: createError } = await adminClient.auth.admin.createUser({
@@ -167,13 +171,13 @@ serve(async (request) => {
         return jsonResponse({ ok: false, message: "No se pudo crear el perfil del usuario." }, 500);
     }
 
-    const { error: memberError } = await adminClient
-        .from("project_members")
-        .upsert({
+    const { error: memberError } = await (personalTable
+        ? adminClient.from(personalTable).insert({ user_id: userId })
+        : adminClient.from("project_members").upsert({
             project_id: projectId,
             user_id: userId,
             role: projectRole
-        }, { onConflict: "project_id,user_id" });
+        }, { onConflict: "project_id,user_id" }));
 
     if (memberError) {
         console.error("admin-create-user project member creation failed", memberError);

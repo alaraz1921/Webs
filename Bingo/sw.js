@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bingo-v11';
+const CACHE_NAME = 'bingo-v12';
 const APP_SHELL = [
   './carton.html',
   './monitor.html',
