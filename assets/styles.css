@@ -2808,7 +2808,8 @@ body.private-page .private-modal-form {
     gap: 4px;
 }
 
-body.private-page .private-modal-form > [hidden] {
+body.private-page .private-modal-form > [hidden],
+body.private-page .private-project-role-grid > [hidden] {
     display: none;
 }
 

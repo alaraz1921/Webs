@@ -16,29 +16,9 @@ function setLoginLoading(isLoading) {
     button.textContent = isLoading ? 'Entrando...' : 'Entrar en Traster';
 }
 
-async function canAccessTraster(user) {
-    const { data: profile, error: profileError } = await supabaseClient
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-    if (profileError) return false;
-    if (profile?.role === 'admin') return true;
-    if (profile?.role !== 'viewer') return false;
-
-    const { data: membership, error: membershipError } = await supabaseClient
-        .from('project_members')
-        .select('role, app_projects!inner(slug,is_active)')
-        .eq('user_id', user.id)
-        .eq('role', 'editor')
-        .eq('app_projects.slug', 'trastero')
-        .eq('app_projects.is_active', true)
-        .maybeSingle();
-    return !membershipError && Boolean(membership);
-}
-
-async function enterTraster(user) {
-    if (!await canAccessTraster(user)) {
+async function enterTraster() {
+    const { data, error } = await supabaseClient.rpc('can_access_trastero');
+    if (error || data !== true) {
         await supabaseClient.auth.signOut();
         showLoginMessage('Acceso reservado a usuarios autorizados de Traster.', 'error');
         return;
@@ -64,12 +44,12 @@ loginForm.addEventListener('submit', async (event) => {
     }
 
     passwordInput.value = '';
-    await enterTraster(data.user);
+    await enterTraster();
 });
 
 async function initLogin() {
     const { data } = await supabaseClient.auth.getSession();
-    if (data.session?.user) await enterTraster(data.session.user);
+    if (data.session?.user) await enterTraster();
 }
 
 initLogin();

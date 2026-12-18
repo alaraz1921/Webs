@@ -242,8 +242,8 @@ Tipografias:
 - Requiere sesion de administrador.
 - Muestra los usuarios en lista con acciones de editar y borrar.
 - Permite buscar usuarios por nombre, alias o email.
-- Permite cambiar el rol general de `profiles.role` y los roles por proyecto en una ventana modal.
-- Permite crear usuarios nuevos desde un modal, escogiendo rol general, proyecto y rol del proyecto.
+- En «Editar usuario», las cuentas con rol general `viewer` muestran «Sin acceso» y «Autorizado» por proyecto. Para los demás roles generales se conserva el selector de rol del proyecto.
+- En «Nuevo usuario», el proyecto elegido queda autorizado automáticamente si el rol general es `viewer`.
 - Para gpsLoc y FinTin, permite autorizar o retirar acceso en la ficha del usuario y autorizar una de estas aplicaciones al crear la cuenta. Las autorizaciones se guardan en las listas propias de cada aplicación.
 - Permite borrar usuarios mediante modal de confirmacion y la RPC `admin_delete_registered_user(uuid)`.
 - La creacion de usuarios invoca la Edge Function `admin-create-user`, que valida sesion admin y usa `SUPABASE_SERVICE_ROLE_KEY` solo en el entorno seguro de Supabase.
@@ -258,6 +258,7 @@ Roles generales (`profiles.role`):
 Roles por proyecto (`project_members.role`):
 
 - `owner`, `editor` y `viewer` son valores de la asignación del proyecto. Cada aplicación decide cuáles admite y qué operaciones habilita.
+- Al autorizar por primera vez a un `viewer`, el panel asigna `editor` en Trastero y Gincanas, y `viewer` en los demás proyectos con roles. Respeta las asignaciones válidas existentes. «Sin acceso» retira la asignación que concede acceso al proyecto.
 
 | Área | Acceso de una cuenta sin `admin` general |
 | --- | --- |

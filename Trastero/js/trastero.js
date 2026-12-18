@@ -56,7 +56,8 @@ async function requireAccess() {
         window.location.replace('login.html');
         return false;
     }
-    if (!await canAccessTraster(session.user)) {
+    const { data: authorized, error } = await supabaseClient.rpc('can_access_trastero');
+    if (error || authorized !== true) {
         document.getElementById('app-loading').textContent = 'No tienes permiso para acceder a Trastero.';
         return false;
     }
@@ -64,27 +65,6 @@ async function requireAccess() {
     document.getElementById('app-loading').hidden = true;
     document.getElementById('app-shell').hidden = false;
     return true;
-}
-
-async function canAccessTraster(user) {
-    const { data: profile, error: profileError } = await supabaseClient
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-    if (profileError) return false;
-    if (profile?.role === 'admin') return true;
-    if (profile?.role !== 'viewer') return false;
-
-    const { data: membership, error: membershipError } = await supabaseClient
-        .from('project_members')
-        .select('role, app_projects!inner(slug,is_active)')
-        .eq('user_id', user.id)
-        .eq('role', 'editor')
-        .eq('app_projects.slug', 'trastero')
-        .eq('app_projects.is_active', true)
-        .maybeSingle();
-    return !membershipError && Boolean(membership);
 }
 
 async function loadData() {

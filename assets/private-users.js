@@ -3,6 +3,11 @@ const usersClient = window.websSupabase;
 const PROFILE_ROLES = ['admin', 'member', 'viewer'];
 const PROJECT_ROLES = ['', 'owner', 'editor', 'viewer'];
 const PERSONAL_APPS = { gpsloc: 'gpsLoc', fintin: 'FinTin' };
+const ACCESS_OPTIONS = '<option value="false">Sin acceso</option><option value="true">Autorizado</option>';
+const VIEWER_PROJECT_ROLES = new Map([
+    ['trastero', ['editor']],
+    ['gincanas', ['editor', 'owner']]
+]);
 
 const adminEmail = document.getElementById('users-admin-email');
 const searchInput = document.getElementById('users-search');
@@ -112,10 +117,14 @@ function optionList(values, selected) {
     }).join('');
 }
 
-function projectOptionList(selected = '') {
-    return projects.filter((project) => project.is_active !== false).map((project) => {
+function viewerProjectRoles(project) {
+    return VIEWER_PROJECT_ROLES.get(project.slug) || ['viewer', 'editor', 'owner'];
+}
+
+function projectOptionList(viewer) {
+    return projects.filter((project) => project.is_active !== false && (!viewer || project.slug !== 'privado')).map((project) => {
         const label = project.name || project.slug;
-        return `<option value="${project.id}"${project.id === selected ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+        return `<option value="${project.id}">${escapeHtml(label)}</option>`;
     }).join('') + Object.entries(PERSONAL_APPS).map(([id, name]) =>
         `<option value="${id}">${name}</option>`
     ).join('');
@@ -278,16 +287,43 @@ async function openEditModal(userId) {
 
     const projectGrid = document.createElement('div');
     projectGrid.className = 'private-project-role-grid';
+    const viewerHelp = document.createElement('p');
+    viewerHelp.textContent = 'La autorización del proyecto se aplica junto con sus requisitos de acceso, como la validación de Games.';
+    editFields.appendChild(viewerHelp);
+    const refreshProjectOptions = [];
     projects.forEach((project) => {
         const wrapper = document.createElement('label');
         const membership = membershipFor(userId, project.id);
-        wrapper.textContent = project.name || project.slug;
+        wrapper.textContent = `${project.name || project.slug}${project.is_active === false ? ' (inactivo)' : ''}`;
         const select = document.createElement('select');
         select.dataset.projectId = project.id;
-        select.innerHTML = optionList(PROJECT_ROLES, membership?.role || '');
+        select.dataset.role = membership?.role || '';
+        const allowed = viewerProjectRoles(project);
+        refreshProjectOptions.push(() => {
+            const viewer = profileSelect.value === 'viewer';
+            wrapper.hidden = viewer && project.slug === 'privado';
+            select.disabled = viewer && project.is_active === false;
+            select.innerHTML = viewer ? ACCESS_OPTIONS : optionList(PROJECT_ROLES, select.dataset.role);
+            if (viewer) select.value = String(!select.disabled && allowed.includes(select.dataset.role));
+        });
+        select.addEventListener('change', () => {
+            if (profileSelect.value !== 'viewer') {
+                select.dataset.role = select.value;
+            } else if (select.value === 'false') {
+                select.dataset.role = allowed.includes(membership?.role) ? '' : membership?.role || '';
+            } else if (!allowed.includes(select.dataset.role)) {
+                select.dataset.role = allowed.includes(membership?.role) ? membership.role : allowed[0];
+            }
+        });
         wrapper.appendChild(select);
         projectGrid.appendChild(wrapper);
     });
+    const refreshProjects = () => {
+        viewerHelp.hidden = profileSelect.value !== 'viewer';
+        refreshProjectOptions.forEach((refresh) => refresh());
+    };
+    profileSelect.addEventListener('change', refreshProjects);
+    refreshProjects();
     editFields.appendChild(projectGrid);
 
     const access = document.createElement('fieldset');
@@ -313,7 +349,7 @@ async function openEditModal(userId) {
         label.textContent = name;
         const select = document.createElement('select');
         select.dataset.personalApp = id;
-        select.innerHTML = '<option value="false">Sin acceso</option><option value="true">Autorizado</option>';
+        select.innerHTML = ACCESS_OPTIONS;
         select.value = String(data[id] === true);
         select.dataset.saved = select.value;
         label.appendChild(select);
@@ -331,18 +367,26 @@ function openCreateModal() {
     clearUsersMessage();
     createForm.reset();
     createForm.elements.profile_role.innerHTML = optionList(PROFILE_ROLES, 'viewer');
-    createForm.elements.project_id.innerHTML = projectOptionList();
     createForm.elements.project_role.innerHTML = optionList(PROJECT_ROLES.filter(Boolean), 'viewer');
-    updateCreateAccessChoice();
+    updateCreateProjects();
     createModal.hidden = false;
     createForm.elements.username.focus();
 }
 
+function updateCreateProjects() {
+    const projectSelect = createForm.elements.project_id;
+    const previous = projectSelect.value;
+    projectSelect.innerHTML = projectOptionList(createForm.elements.profile_role.value === 'viewer');
+    if (Array.from(projectSelect.options).some((option) => option.value === previous)) projectSelect.value = previous;
+    updateCreateAccessChoice();
+}
+
 function updateCreateAccessChoice() {
     const personal = Object.hasOwn(PERSONAL_APPS, createForm.elements.project_id.value);
-    document.getElementById('user-create-project-role').hidden = personal;
-    document.getElementById('user-create-personal-access').hidden = !personal;
-    createForm.elements.project_role.disabled = personal;
+    const showRole = !personal && createForm.elements.profile_role.value !== 'viewer';
+    document.getElementById('user-create-project-role').hidden = !showRole;
+    document.getElementById('user-create-personal-access').hidden = showRole;
+    createForm.elements.project_role.disabled = !showRole;
 }
 
 function closeCreateModal() {
@@ -354,13 +398,18 @@ async function createUser(event) {
     clearUsersMessage();
 
     const formData = new FormData(createForm);
+    const projectId = String(formData.get('project_id') || '');
+    const project = projects.find((item) => item.id === projectId);
+    const profileRole = String(formData.get('profile_role') || 'viewer');
     const payload = {
         username: String(formData.get('username') || '').trim(),
         email: String(formData.get('email') || '').trim(),
         password: String(formData.get('password') || ''),
-        profile_role: String(formData.get('profile_role') || 'viewer'),
-        project_id: String(formData.get('project_id') || ''),
-        project_role: String(formData.get('project_role') || '')
+        profile_role: profileRole,
+        project_id: projectId,
+        project_role: profileRole === 'viewer' && project
+            ? viewerProjectRoles(project)[0]
+            : String(formData.get('project_role') || '')
     };
 
     if (!payload.username || !payload.email || !payload.password || !payload.project_id
@@ -399,7 +448,9 @@ async function saveEditedRoles() {
     try {
         for (const select of editFields.querySelectorAll('[data-project-id]')) {
             const project = projects.find((item) => item.id === select.dataset.projectId);
-            await updateProjectRole(userId, project, select.value);
+            if (!select.disabled && !select.parentElement.hidden) {
+                await updateProjectRole(userId, project, select.dataset.role);
+            }
         }
 
         const changes = [...editFields.querySelectorAll('[data-personal-app]')]
@@ -472,6 +523,7 @@ editCancel.addEventListener('click', closeEditModal);
 createOpen.addEventListener('click', openCreateModal);
 createForm.addEventListener('submit', createUser);
 createForm.elements.project_id.addEventListener('change', updateCreateAccessChoice);
+createForm.elements.profile_role.addEventListener('change', updateCreateProjects);
 createCancel.addEventListener('click', closeCreateModal);
 deleteConfirm.addEventListener('click', deleteUser);
 deleteCancel.addEventListener('click', closeDeleteModal);
