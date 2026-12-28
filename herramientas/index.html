@@ -54,7 +54,7 @@
   <header>
     <div class="logo">🧰</div>
     <h1>Herramientas útiles</h1>
-    <p>Calculadoras y utilidades para el día a día: finanzas, viajes, cocina y más. Gratis, sin registro y sin enviar tus datos a ningún sitio.</p>
+    <p>Calculadoras y utilidades gratuitas para finanzas, viajes, traducción y más. Puedes usarlas sin registro.</p>
   </header>
 
   <div class="controles">
@@ -68,9 +68,9 @@
   <main class="grid" id="grid"></main>
 
   <section class="info">
-    <div><b>🔒 Tus datos son tuyos</b>Todo se calcula y se guarda en tu propio navegador. No se envía nada a ningún servidor.</div>
-    <div><b>💾 Copia de seguridad</b>Usa los botones Guardar e Importar de cada herramienta para tener tus datos en un archivo o pasarlos a otro dispositivo.</div>
-    <div><b>📱 En cualquier dispositivo</b>Funcionan en ordenador, tablet y móvil, en cualquier navegador actual.</div>
+    <div><b>🔒 Uso de datos</b>Las calculadoras trabajan en tu navegador. El traductor envía a Google el texto introducido para traducirlo.</div>
+    <div><b>💾 Copia de seguridad</b>Las herramientas con opciones de Guardar e Importar permiten pasar tus datos a otro dispositivo.</div>
+    <div><b>📱 Compatibilidad</b>El comparador de carpetas necesita un navegador de escritorio con acceso a carpetas locales, como Chrome o Edge.</div>
   </section>
 
   <footer>Los resultados son orientativos. Para decisiones importantes, contrasta con un profesional.</footer>
@@ -126,6 +126,36 @@ const HERRAMIENTAS = [
     categoria: 'Utilidades', color: '#0c8599',
     descripcion: 'Conversor de unidades, recetas escaladas por raciones, calculadora de IVA y de descuentos y ofertas.',
     tags: ['Unidades', 'Recetas', 'IVA', 'Descuentos']
+  },
+  {
+    archivo: 'traductor.html', icono: '🌐', titulo: 'Traductor a cuatro idiomas',
+    categoria: 'Utilidades', color: '#4263eb',
+    descripcion: 'Escribe un texto y tradúcelo a cuatro idiomas que puedes elegir. Requiere conexión a Google Translate.',
+    tags: ['Idiomas', 'Traducción', 'Google Translate']
+  },
+  {
+    archivo: 'busquedas-bing.html', icono: '🔍', titulo: 'Ideas de búsqueda para Bing',
+    categoria: 'Utilidades', color: '#087f8c',
+    descripcion: 'Obtén ideas de búsqueda, copia la consulta sugerida y abre Bing.',
+    tags: ['Bing', 'Búsquedas']
+  },
+  {
+    archivo: 'explorador-archivos.html', icono: '📂', titulo: 'Explorador y comparador de carpetas',
+    categoria: 'Utilidades', color: '#9c650f',
+    descripcion: 'Compara dos carpetas locales por tamaño, fecha o contenido y copia archivos de una a otra.',
+    tags: ['Archivos', 'Carpetas', 'Comparar']
+  },
+  {
+    archivo: 'letrero-led.html', icono: '💡', titulo: 'Letrero LED',
+    categoria: 'Utilidades', color: '#c2255c',
+    descripcion: 'Muestra un mensaje en movimiento a pantalla completa con dirección y parpadeo ajustables.',
+    tags: ['Texto', 'Pantalla completa']
+  },
+  {
+    archivo: 'guia-html.html', icono: '📖', titulo: 'Guía de las herramientas HTML',
+    categoria: 'Documentación', color: '#495057',
+    descripcion: 'Consulta las instrucciones de las calculadoras, el planificador de rutas y otras herramientas del catálogo.',
+    tags: ['Ayuda', 'Instrucciones']
   }
 ];
 // ==============================================================================
