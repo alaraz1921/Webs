@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traductor a cuatro idiomas</title>
+<style>
+:root{color-scheme:light;--ink:#172536;--muted:#596779;--line:#dce3eb;--accent:#1755b5;--bg:#f4f7fb}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1024px;margin:0 auto;padding:40px 22px}h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0 0 8px;letter-spacing:-.035em}p{margin:0 0 18px}.sub,.hint{color:var(--muted)}.panel,.result{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 3px 12px #18293d07}.panel{margin:24px 0}label{font-weight:650;display:block;margin-bottom:8px}textarea{width:100%;font:inherit;color:inherit;border:1px solid #b9c7d6;border-radius:10px;padding:14px;resize:vertical;min-height:135px;background:white}textarea:focus,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #9bc0fb;outline-offset:2px}.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;margin:6px 0 16px;color:var(--muted)}.actions,.card-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}button,a{font:inherit}button{padding:10px 16px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);cursor:pointer;font-weight:600}button.primary{background:var(--accent);color:white;border-color:var(--accent)}button:hover:not(:disabled){filter:brightness(.95)}button:disabled{opacity:.45;cursor:default}.actions .spacer{flex:1}a{color:var(--accent);text-underline-offset:3px}.status{min-height:24px;font-size:14px;color:var(--muted);margin:12px 0 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.result{display:flex;flex-direction:column;min-width:0}.card-head{display:flex;align-items:center;gap:8px;margin:0 0 12px}.card-head select{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:650;color:inherit;padding:7px 10px;border:1px solid #b9c7d6;border-radius:9px;background:white;cursor:pointer}.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--muted);letter-spacing:.05em;white-space:nowrap}.output{white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;margin:0 0 10px;font-size:18px;user-select:text}.output[dir=rtl]{text-align:right}.output.empty{color:var(--muted);font-size:15px}.output.error{color:#a12a24;font-size:15px}.card-actions{margin-top:auto;justify-content:space-between;font-size:13px}.card-actions button{font-size:13px;padding:7px 12px}.foot{font-size:13px;color:var(--muted);margin-top:22px}.foot p{margin:0 0 8px}.topline{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}.notice{border-top:1px solid var(--line);padding-top:13px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:650px){main{padding:25px 14px}.grid{grid-template-columns:1fr}.panel,.result{padding:16px}.output{min-height:72px}.actions .spacer{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="topline">Herramienta local · Google Translate</div><h1>Traductor a cuatro idiomas</h1><p class="sub">Escribe una vez y elige el idioma de cada tarjeta. Por defecto: inglés, francés, árabe y wólof.</p></header>
+<form class="panel" id="form">
+<label for="source">Texto original</label>
+<textarea id="source" dir="auto" maxlength="1500" placeholder="Escribe o pega aquí el texto que quieres traducir…" required></textarea>
+<div class="meta"><span>Idioma de origen: detección automática · Ctrl + Intro para traducir</span><span id="count">0 / 1500</span></div>
+<div class="actions">
+<button class="primary" type="submit" id="translate">Traducir a los 4 idiomas</button>
+<button type="button" id="clear">Limpiar</button>
+<button type="button" id="copyAll" disabled>Copiar todo</button>
+<span class="spacer"></span>
+<button type="button" id="resetLangs" title="Volver a inglés, francés, árabe y wólof">Idiomas por defecto</button>
+</div>
+<p id="status" class="status" role="status" aria-live="polite">Introduce un texto para comenzar.</p>
+</form>
+<section class="grid" id="grid" aria-label="Traducciones"></section>
+<footer class="foot notice"><p><strong>Conexión necesaria:</strong> esta página se abre en local, pero envía el texto a Google para traducirlo. No introduzcas datos confidenciales.</p><p>La traducción directa usa una interfaz de Google no documentada, sin clave API. Google puede limitarla o bloquearla; en ese caso, usa el enlace de cada tarjeta para abrir el traductor oficial con el texto ya introducido. Las traducciones automáticas pueden contener errores, sobre todo en idiomas con menos recursos.</p><p>Los idiomas elegidos se recuerdan en este navegador.</p></footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const source=$('source'), status=$('status'), submit=$('translate'), all=$('copyAll'), grid=$('grid');
+
+/* Idiomas disponibles: [código de Google, nombre en español] */
+const LANGS=[
+['af','Afrikáans'],['sq','Albanés'],['de','Alemán'],['am','Amárico'],['ar','Árabe'],['hy','Armenio'],['as','Asamés'],['ay','Aimara'],['az','Azerí'],
+['bm','Bambara'],['bn','Bengalí'],['be','Bielorruso'],['my','Birmano'],['bs','Bosnio'],['bg','Búlgaro'],['kn','Canarés'],['ca','Catalán'],['ceb','Cebuano'],
+['cs','Checo'],['ny','Chichewa'],['zh-CN','Chino (simplificado)'],['zh-TW','Chino (tradicional)'],['si','Cingalés'],['ko','Coreano'],['co','Corso'],
+['ht','Criollo haitiano'],['hr','Croata'],['da','Danés'],['dv','Divehi'],['sk','Eslovaco'],['sl','Esloveno'],['es','Español'],['eo','Esperanto'],
+['et','Estonio'],['eu','Euskera'],['ee','Ewe'],['tl','Filipino'],['fi','Finés'],['fr','Francés'],['fy','Frisón'],['ff','Fula'],['gd','Gaélico escocés'],
+['cy','Galés'],['gl','Gallego'],['ka','Georgiano'],['el','Griego'],['gn','Guaraní'],['gu','Guyaratí'],['ha','Hausa'],['haw','Hawaiano'],['iw','Hebreo'],
+['hi','Hindi'],['hmn','Hmong'],['hu','Húngaro'],['ig','Igbo'],['id','Indonesio'],['en','Inglés'],['ga','Irlandés'],['is','Islandés'],['it','Italiano'],
+['ja','Japonés'],['jw','Javanés'],['km','Jemer'],['kk','Kazajo'],['rw','Kinyarwanda'],['ky','Kirguís'],['ku','Kurdo (kurmanyi)'],['ckb','Kurdo (soraní)'],
+['lo','Lao'],['la','Latín'],['lv','Letón'],['ln','Lingala'],['lt','Lituano'],['lg','Luganda'],['lb','Luxemburgués'],['mk','Macedonio'],['ml','Malayalam'],
+['ms','Malayo'],['mg','Malgache'],['mt','Maltés'],['mi','Maorí'],['mr','Maratí'],['mn','Mongol'],['nl','Neerlandés'],['ne','Nepalí'],['no','Noruego'],
+['or','Oriya'],['om','Oromo'],['pa','Panyabí'],['ps','Pastún'],['fa','Persa'],['pl','Polaco'],['pt','Portugués (Brasil)'],['pt-PT','Portugués (Portugal)'],
+['qu','Quechua'],['ro','Rumano'],['ru','Ruso'],['sm','Samoano'],['sa','Sánscrito'],['sr','Serbio'],['st','Sesoto'],['sn','Shona'],['sd','Sindi'],
+['so','Somalí'],['sw','Suajili'],['sv','Sueco'],['su','Sundanés'],['th','Tailandés'],['ta','Tamil'],['tt','Tártaro'],['tg','Tayiko'],['te','Telugu'],
+['ti','Tigriña'],['ts','Tsonga'],['tr','Turco'],['tk','Turcomano'],['ak','Twi'],['uk','Ucraniano'],['ug','Uigur'],['ur','Urdu'],['uz','Uzbeko'],
+['vi','Vietnamita'],['wo','Wólof'],['xh','Xhosa'],['yi','Yidis'],['yo','Yoruba'],['zu','Zulú']
+].sort((a,b)=>a[1].localeCompare(b[1],'es'));
+const NAME=Object.fromEntries(LANGS);
+const RTL=new Set(['ar','iw','fa','ur','ps','sd','ug','yi','dv','ckb']);
+const DEFAULTS=['en','fr','ar','wo'];
+const STORE='traductor.idiomas.v1';
+
+const langAttr=c=>c==='iw'?'he':c==='jw'?'jv':c;
+const tagText=c=>c.toUpperCase();
+function loadLangs(){
+  try{const v=JSON.parse(localStorage.getItem(STORE));if(Array.isArray(v)&&v.length===4&&v.every(c=>NAME[c]))return v;}catch(e){}
+  return DEFAULTS.slice();
+}
+function saveLangs(){try{localStorage.setItem(STORE,JSON.stringify(cards.map(c=>c.lang)));}catch(e){}}
+function googleUrl(lang,text){const u=new URL('https://translate.google.com/');u.search=new URLSearchParams({sl:'auto',tl:lang,text,op:'translate'});return u.href;}
+
+/* Construcción de las tarjetas */
+const options=LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
+const cards=loadLangs().map((lang,i)=>{
+  const el=document.createElement('article');el.className='result';
+  el.innerHTML=`<div class="card-head"><label class="sr-only" for="lang-${i}">Idioma de la tarjeta ${i+1}</label><select id="lang-${i}">${options}</select><span class="tag"></span></div>
+  <div class="output empty">La traducción aparecerá aquí.</div>
+  <div class="card-actions"><button type="button" class="copy" disabled>Copiar</button><a class="google" target="_blank" rel="noopener noreferrer">Abrir en Google Translate ↗</a></div>`;
+  grid.appendChild(el);
+  const card={lang,el,select:el.querySelector('select'),tag:el.querySelector('.tag'),output:el.querySelector('.output'),copy:el.querySelector('.copy'),link:el.querySelector('.google'),value:'',ctrl:null,rev:0};
+  card.select.value=lang;
+  return card;
+});
+
+let lastText='', bulk=0;
+
+function refreshHead(c){c.tag.textContent=tagText(c.lang);c.select.value=c.lang;c.link.href=googleUrl(c.lang,(lastText||source.value).trim());}
+function display(c,text,type='empty'){
+  c.output.textContent=text;c.output.className='output'+(type?' '+type:'');
+  c.output.lang=type?'es':langAttr(c.lang);c.output.dir=type?'ltr':(RTL.has(c.lang)?'rtl':'ltr');
+  c.value=type?'':text;c.copy.disabled=!!type;
+}
+function updateCopyAll(){all.disabled=!cards.some(c=>c.value);}
+function cancel(c){c.rev++;if(c.ctrl)c.ctrl.abort();c.ctrl=null;}
+
+function parseTranslation(data){
+  if(!Array.isArray(data)||!Array.isArray(data[0]))throw new Error('Respuesta inesperada de Google');
+  const result=data[0].filter(s=>Array.isArray(s)&&typeof s[0]==='string').map(s=>s[0]).join('');
+  if(!result.trim())throw new Error('Google no devolvió texto');return result;
+}
+async function fetchTranslation(text,lang,signal){
+  const url=new URL('https://translate.googleapis.com/translate_a/single');
+  url.search=new URLSearchParams({client:'gtx',sl:'auto',tl:lang,dt:'t',q:text});
+  const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  return parseTranslation(await response.json());
+}
+/* Traduce una sola tarjeta; devuelve true/false, o null si fue sustituida por otra petición */
+async function translateCard(c,text){
+  cancel(c);const ctrl=new AbortController();c.ctrl=ctrl;const id=c.rev;
+  display(c,'Traduciendo…');c.link.href=googleUrl(c.lang,text);updateCopyAll();
+  const timeout=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const t=await fetchTranslation(text,c.lang,ctrl.signal);
+    if(id!==c.rev)return null;display(c,t,'');return true;
+  }catch(err){
+    if(id!==c.rev)return null;
+    display(c,err.name==='AbortError'?'Se agotó el tiempo. Abre Google Translate con el enlace inferior.':'No se pudo obtener la traducción directa. Usa el enlace inferior de Google Translate.','error');
+    return false;
+  }finally{clearTimeout(timeout);if(id===c.rev){c.ctrl=null;updateCopyAll();}}
+}
+
+function reset(message){
+  lastText='';bulk++;submit.disabled=false;
+  cards.forEach(c=>{cancel(c);display(c,'La traducción aparecerá aquí.');refreshHead(c);});
+  updateCopyAll();status.textContent=message;
+}
+function updateSource(){$('count').textContent=source.value.length+' / 1500';reset(source.value.trim()?'Pulsa «Traducir» para obtener los resultados.':'Introduce un texto para comenzar.');}
+source.addEventListener('input',updateSource);
+$('clear').addEventListener('click',()=>{source.value='';updateSource();source.focus();});
+source.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();if(!submit.disabled)$('form').requestSubmit();}});
+
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();const text=source.value.trim();
+  if(!text){status.textContent='Escribe un texto primero.';source.focus();return;}
+  lastText=text;const id=++bulk;submit.disabled=true;
+  status.textContent='Traduciendo a los cuatro idiomas…';
+  const results=await Promise.all(cards.map(c=>translateCard(c,text)));
+  if(id!==bulk)return;submit.disabled=false;
+  const n=cards.filter(c=>c.value).length;
+  status.textContent=n===4?'¡Listo! Las cuatro traducciones están disponibles.':n===0&&results.every(r=>r===false)?'No se pudo conectar con el traductor directo. Comprueba Internet o usa los enlaces de Google Translate.':`${n} de 4 traducciones disponibles. Usa los enlaces de Google para las restantes.`;
+});
+
+/* Cambio de idioma en una tarjeta */
+async function setLang(c,lang){
+  c.lang=lang;refreshHead(c);saveLangs();
+  if(!lastText){cancel(c);display(c,'La traducción aparecerá aquí.');updateCopyAll();return;}
+  status.textContent='Traduciendo al '+NAME[lang].toLowerCase()+'…';
+  const ok=await translateCard(c,lastText);
+  if(ok===true)status.textContent='Traducción al '+NAME[lang].toLowerCase()+' lista.';
+  else if(ok===false)status.textContent='No se pudo traducir al '+NAME[lang].toLowerCase()+'. Usa el enlace de Google Translate de esa tarjeta.';
+}
+cards.forEach(c=>c.select.addEventListener('change',()=>setLang(c,c.select.value)));
+$('resetLangs').addEventListener('click',()=>{
+  const changed=cards.filter((c,i)=>c.lang!==DEFAULTS[i]);
+  if(!changed.length){status.textContent='Ya estás usando los idiomas por defecto.';return;}
+  changed.forEach(c=>setLang(c,DEFAULTS[cards.indexOf(c)]));
+  if(!lastText)status.textContent='Idiomas restablecidos: inglés, francés, árabe y wólof.';
+});
+
+/* Copiar */
+async function copyText(text){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true;}}catch(e){}
+  const box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.left='-9999px';box.setAttribute('readonly','');document.body.appendChild(box);box.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}box.remove();return ok;
+}
+const fail='No se pudo copiar automáticamente. Selecciona el texto y cópialo manualmente.';
+cards.forEach(c=>c.copy.addEventListener('click',async()=>{if(c.value)status.textContent=await copyText(c.value)?'Traducción en '+NAME[c.lang].toLowerCase()+' copiada.':fail;}));
+all.addEventListener('click',async()=>{const text=cards.filter(c=>c.value).map(c=>NAME[c.lang]+':\n'+c.value).join('\n\n');if(text)status.textContent=await copyText(text)?'Traducciones disponibles copiadas.':fail;});
+
+updateSource();
+</script>
+</body>
+</html>
