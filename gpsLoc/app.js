@@ -1,3 +1,4 @@
+import { iconAction } from "./actions.js";
 import { db, clearSession, remainingTime, startedKey } from "./auth.js";
 import { coordinates, defaultNavigationLink, googleUrl, isShortGoogleMapsUrl, mapTarget, navigationLinks, savedCoordinates, searchKey } from "./places.js";
 import { createMapView, createPointPreview, findAddress, findLinkAddress, reverseAddress } from "./map.js";
@@ -86,36 +87,6 @@ function element(tag, value = "", className = "") {
   return node;
 }
 
-function svgIcon(name) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  const use = document.createElementNS(svg.namespaceURI, "use");
-  svg.classList.add("ui-icon");
-  svg.setAttribute("aria-hidden", "true");
-  use.setAttribute("href", "#" + name);
-  svg.append(use);
-  return svg;
-}
-
-function iconAction(label, icon, action) {
-  const isLink = typeof action === "string" && action !== "";
-  const node = element(isLink ? "a" : "button", "", "icon");
-  if (isLink) {
-    node.href = action;
-    if (action.startsWith("https:")) {
-      node.target = "_blank";
-      node.rel = "noopener noreferrer";
-    }
-  } else {
-    node.type = "button";
-    node.disabled = !action;
-    if (action) node.addEventListener("click", action);
-  }
-  node.title = label;
-  node.setAttribute("aria-label", label);
-  node.append(svgIcon(icon), element("span", label, "icon-label"));
-  return node;
-}
-
 function placeActions(place) {
   const actions = element("div", "", "row-actions");
   const { google, waze } = navigationLinks(place);
@@ -201,7 +172,7 @@ function openPlaceDetails(place, category) {
 function openRowActions(place) {
   if (rowActionsDialog.open) return;
   const { actions, feedback } = placeActions(place);
-  actions.className = "row-dialog-actions";
+  actions.className = "menu-actions";
   byId("row-actions-title").textContent = place.nombre;
   const content = byId("row-actions-content");
   content.replaceChildren(actions);

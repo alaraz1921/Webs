@@ -1,3 +1,4 @@
+import { iconAction } from "./actions.js";
 import { coordinates, defaultNavigationLink, mapTarget, navigationLinks } from "./places.js";
 import { createAddressCopy, createCoordinateCopy } from "./coordinate-copy.js";
 
@@ -153,50 +154,24 @@ function popupEntry(place, point, category, editPlace) {
   const heading = document.createElement("h2");
   heading.textContent = place.nombre;
   const actions = document.createElement("div");
-  actions.className = "map-popup-actions";
+  actions.className = "menu-actions";
   const { google, waze } = navigationLinks(place);
   const defaultMap = defaultNavigationLink({ point });
   const links = [
-    ["Google Maps", google],
-    ["Waze", waze || navigationLinks({ latitud: point[0], longitud: point[1] }).waze],
+    ["Abrir en Google Maps", "pin", google],
+    ["Abrir en Waze", "waze", waze || navigationLinks({ latitud: point[0], longitud: point[1] }).waze],
     defaultMap
-      ? ["Abrir en la app de mapas predeterminada", defaultMap]
-      : ["Abrir en Apple Maps", "https://maps.apple.com/place?" + new URLSearchParams({ coordinate: point.join(",") })]
+      ? ["Abrir en la app de mapas predeterminada", "navigation", defaultMap]
+      : ["Abrir en Apple Maps", "navigation", "https://maps.apple.com/place?" + new URLSearchParams({ coordinate: point.join(",") })]
   ];
-  for (const [label, url] of links) {
-    if (!url) continue;
-    const link = document.createElement("a");
-    link.className = "secondary";
-    link.href = url;
-    if (url.startsWith("https:")) {
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-    }
-    link.textContent = label;
-    actions.append(link);
+  for (const [label, icon, url] of links) {
+    if (url) actions.append(iconAction(label, icon, url));
   }
-  const edit = document.createElement("button");
-  edit.type = "button";
-  edit.className = "secondary";
-  edit.textContent = "Editar";
-  edit.setAttribute("aria-label", "Editar " + place.nombre);
-  edit.onclick = () => editPlace(place);
   const { copy, feedback } = createCoordinateCopy(point);
-  const copyButton = document.createElement("button");
-  copyButton.type = "button";
-  copyButton.className = "secondary";
-  copyButton.textContent = "Copiar coordenadas";
-  copyButton.onclick = copy;
   const addressCopy = createAddressCopy(place.direccion);
-  actions.append(edit, copyButton);
-  if (addressCopy.copy) {
-    const addressButton = document.createElement("button");
-    addressButton.type = "button";
-    addressButton.className = "secondary";
-    addressButton.textContent = "Copiar dirección";
-    addressButton.onclick = addressCopy.copy;
-    actions.append(addressButton);
-  }
+  actions.append(iconAction("Copiar coordenadas", "copy", copy));
+  if (addressCopy.copy) actions.append(iconAction("Copiar dirección", "clipboard", addressCopy.copy));
+  actions.append(iconAction("Editar localización", "edit", () => editPlace(place)));
   entry.append(heading);
   if (category) {
     const label = document.createElement("div");

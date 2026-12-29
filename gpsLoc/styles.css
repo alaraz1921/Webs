@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--ui-font);
   color: #182c49;
   background: #f3f7fd;
   --surface: #fff;
@@ -103,14 +104,16 @@ th:last-child { width: 1%; }
 .row-menu-toggle, .icon-label { display: none; }
 #row-actions-dialog { max-width: 360px; }
 #row-actions-content { margin: 12px 0; }
-.row-dialog-actions { display: grid; gap: 6px; }
-.row-dialog-actions .icon {
+.menu-actions { display: grid; gap: 6px; }
+.menu-actions .icon {
+  font: 650 1rem/1.15 var(--ui-font);
+  color: #182c49;
   justify-content: flex-start;
   width: 100%;
   padding: 8px 12px;
   text-align: left;
 }
-.row-dialog-actions .icon-label { display: inline; }
+.menu-actions .icon-label { display: inline; }
 .icon { width: 44px; padding: 0; }
 .list-summary { padding: 14px 20px; border-top: 1px solid var(--border); font-size: .9rem; }
 .error { color: #9c2926; overflow-wrap: anywhere; }
@@ -275,14 +278,6 @@ dialog::backdrop { background: #152743a3; }
   background: var(--saved-marker-fill);
 }
 .saved-place-popup section + section { margin-top: 12px; }
-.map-popup-actions { display: grid; gap: 6px; }
-#map .map-popup-actions .secondary {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
-  color: var(--accent);
-  font-size: .85rem;
-}
 .coordinate-copy-status, #map .coordinate-copy-status { margin: 6px 0 0; color: var(--muted); font-size: .85rem; }
 .coordinate-copy-status:empty, #map .coordinate-copy-status:empty { margin: 0; }
 .coordinate-copy-value { margin-top: 5px; font-size: .85rem; }
