@@ -1,5 +1,21 @@
 export function createCoordinateCopy(point, resolvePoint) {
-  if (!point && !resolvePoint) return { copy: null, feedback: null };
+  return createCopy(point?.join(", "), resolvePoint && (async () => (await resolvePoint())?.join(", ")), {
+    label: "Coordenadas para copiar",
+    copied: "Coordenadas copiadas.",
+    manual: "No se pudieron copiar automáticamente. Puedes copiarlas desde el campo."
+  });
+}
+
+export function createTomTomCopy({ address, point }) {
+  return createCopy(address || point?.join(", "), null, {
+    label: "Destino para TomTom",
+    copied: "Destino copiado. Abre TomTom, pégalo en Buscar y comprueba el punto en el mapa.",
+    manual: "Copia el destino desde el campo y pégalo en Buscar en TomTom."
+  });
+}
+
+function createCopy(text, resolveText, { label, copied, manual }) {
+  if (!text && !resolveText) return { copy: null, feedback: null };
 
   const feedback = document.createElement("div");
   const status = document.createElement("p");
@@ -9,7 +25,7 @@ export function createCoordinateCopy(point, resolvePoint) {
   field.className = "coordinate-copy-value";
   field.type = "text";
   field.readOnly = true;
-  field.setAttribute("aria-label", "Coordenadas para copiar");
+  field.setAttribute("aria-label", label);
   field.hidden = true;
   feedback.append(status, field);
 
@@ -17,11 +33,11 @@ export function createCoordinateCopy(point, resolvePoint) {
     const button = event.currentTarget;
     field.hidden = true;
     status.textContent = "";
-    if (!point) {
+    if (!text) {
       button.disabled = true;
       status.textContent = "Buscando coordenadas…";
       try {
-        point = await resolvePoint();
+        text = await resolveText();
       } catch {
         status.textContent = "No se pudieron buscar las coordenadas. Inténtalo de nuevo.";
         return;
@@ -29,18 +45,17 @@ export function createCoordinateCopy(point, resolvePoint) {
         button.disabled = false;
       }
       if (!button.isConnected) return;
-      if (!point) {
+      if (!text) {
         status.textContent = "No se encontraron coordenadas para esta dirección.";
         return;
       }
     }
 
-    const text = point.join(", ");
     try {
       await navigator.clipboard.writeText(text);
-      status.textContent = "Coordenadas copiadas.";
+      status.textContent = copied;
     } catch {
-      status.textContent = "No se pudieron copiar automáticamente. Puedes copiarlas desde el campo.";
+      status.textContent = manual;
       field.value = text;
       field.hidden = false;
       field.focus();

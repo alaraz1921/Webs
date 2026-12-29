@@ -25,6 +25,11 @@ export function googleUrl(value) {
   return null;
 }
 
+export function isShortGoogleMapsUrl(url) {
+  return (url.hostname === "maps.app.goo.gl" && /^\/[a-z0-9_-]+\/?$/i.test(url.pathname))
+    || (url.hostname === "goo.gl" && /^\/maps\/[a-z0-9_-]+\/?$/i.test(url.pathname));
+}
+
 export function savedCoordinates(place) {
   return place.latitud == null || place.longitud == null ? null : [place.latitud, place.longitud];
 }
@@ -38,6 +43,24 @@ export function navigationLinks(place) {
     ...(point ? { ll: point } : { q: query }), navigate: "yes"
   });
   return { google, waze };
+}
+
+export function defaultNavigationLink({ point, address }, device = navigator) {
+  const { userAgent, maxTouchPoints } = device;
+  const mobile = /iPhone|iPad/.test(userAgent);
+  const desktopIpad = /Macintosh/.test(userAgent) && maxTouchPoints > 1;
+  if (!mobile && !desktopIpad) return "";
+
+  const version = userAgent.match(/(?:CPU (?:iPhone )?OS |Version\/)(\d+)[_.](\d+)/);
+  if (version) {
+    const [, major, minor] = version.map(Number);
+    if (major < 18 || (major === 18 && minor < 4)) return "";
+  }
+
+  const destination = point?.join(",") || address?.trim();
+  if (!destination) return "";
+  const parameter = point ? "coordinate" : "address";
+  return "geo-navigation:///place?" + parameter + "=" + encodeURIComponent(destination);
 }
 
 export function mapTarget(place) {

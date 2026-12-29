@@ -1,7 +1,7 @@
 import { db, clearSession, remainingTime, startedKey } from "./auth.js";
-import { coordinates, googleUrl, mapTarget, navigationLinks, savedCoordinates, searchKey } from "./places.js";
+import { coordinates, defaultNavigationLink, googleUrl, isShortGoogleMapsUrl, mapTarget, navigationLinks, savedCoordinates, searchKey } from "./places.js";
 import { createMapView, findAddress, reverseAddress } from "./map.js";
-import { createCoordinateCopy } from "./coordinate-copy.js";
+import { createCoordinateCopy, createTomTomCopy } from "./coordinate-copy.js";
 
 const byId = id => document.getElementById(id);
 const status = byId("status");
@@ -32,6 +32,9 @@ let editingPlace = null;
 let editingCategory = null;
 let draftController;
 let addressLookup;
+let mapsController;
+let mapsLookup;
+let coordinatesFromLink = false;
 const mapView = createMapView({
   onPick: point => openPlace(null, point),
   onEdit: openPlace
@@ -83,8 +86,10 @@ function iconAction(label, icon, action) {
   const node = element(isLink ? "a" : "button", "", "icon");
   if (isLink) {
     node.href = action;
-    node.target = "_blank";
-    node.rel = "noopener noreferrer";
+    if (!action.startsWith("geo-navigation:")) {
+      node.target = "_blank";
+      node.rel = "noopener noreferrer";
+    }
   } else {
     node.type = "button";
     node.disabled = !action;
@@ -102,11 +107,19 @@ function placeActions(place) {
   const { point, address } = mapTarget(place);
   const resolvePoint = address ? async () => (await findAddress(address))?.point : null;
   const { copy, feedback } = createCoordinateCopy(point, resolvePoint);
+  const tomtom = createTomTomCopy({ address: place.direccion || address, point });
+  const defaultMap = defaultNavigationLink({ point, address });
   const copyButton = iconAction("Copiar coordenadas", "copy", copy);
   if (!copy) copyButton.title = "Esta localización no tiene coordenadas ni dirección disponibles.";
   actions.append(
     iconAction("Abrir en Google Maps", "pin", google),
-    iconAction("Abrir en Waze", "waze", waze),
+    iconAction("Abrir en Waze", "waze", waze)
+  );
+  if (defaultMap) {
+    actions.append(iconAction("Abrir en la app de mapas predeterminada", "navigation", defaultMap));
+  }
+  actions.append(
+    iconAction("Copiar para TomTom", "clipboard", tomtom.copy),
     iconAction("Ver en el mapa de gpsLoc", "map-icon", () => {
       if (rowActionsDialog.open) rowActionsDialog.close();
       openMap(place.id);
@@ -117,7 +130,7 @@ function placeActions(place) {
       openPlace(place);
     })
   );
-  return { actions, feedback };
+  return { actions, feedback: [feedback, tomtom.feedback].filter(Boolean) };
 }
 
 function openRowActions(place) {
@@ -127,7 +140,7 @@ function openRowActions(place) {
   byId("row-actions-title").textContent = place.nombre;
   const content = byId("row-actions-content");
   content.replaceChildren(actions);
-  if (feedback) content.append(feedback);
+  content.append(...feedback);
   rowActionsDialog.showModal();
 }
 
@@ -161,7 +174,7 @@ function renderPlaces() {
     menu.setAttribute("aria-haspopup", "dialog");
     menu.setAttribute("aria-controls", rowActionsDialog.id);
     actionCell.append(menu, actions);
-    if (feedback) nameCell.append(feedback);
+    nameCell.append(...feedback);
     const row = element("tr");
     row.append(nameCell, categoryCell, actionCell);
     rows.append(row);
@@ -264,6 +277,7 @@ function resetWorkspace() {
   categories = [];
   places = [];
   cancelAddressLookup();
+  cancelMapsLookup();
   syncView();
   mapView.setSavedPlaces(places, categories);
   editingPlace = null;
@@ -384,9 +398,53 @@ async function fillAddress(point) {
   }
 }
 
+function cancelMapsLookup() {
+  mapsController?.abort();
+  mapsController = null;
+  mapsLookup = null;
+  notice(byId("google-link-status"), "");
+}
+
+async function fillCoordinatesFromLink(url) {
+  const controller = new AbortController();
+  mapsController = controller;
+  const { signal } = controller;
+  const status = byId("google-link-status");
+  const timeout = setTimeout(() => controller.abort("timeout"), 12000);
+  notice(status, "Buscando las coordenadas del enlace…");
+
+  try {
+    const { data, error } = await db.functions.invoke("gps-resolve-maps", {
+      body: { url: url.href },
+      signal
+    });
+    if (signal.aborted) throw signal.reason;
+    if (!placeDialog.open || coordinateField.value.trim()) return;
+    if (error) throw error;
+    const point = Array.isArray(data?.point) ? coordinates(data.point.join(",")) : null;
+    if (point) {
+      coordinateField.value = point.join(", ");
+      coordinatesFromLink = true;
+    }
+    notice(status, point ? "Coordenadas del enlace añadidas." : "El enlace no incluye un destino con coordenadas. Puedes introducirlas a mano.");
+  } catch {
+    if (mapsController === controller && placeDialog.open) {
+      notice(status, "No se pudieron obtener las coordenadas. Puedes introducirlas a mano.");
+    }
+  } finally {
+    clearTimeout(timeout);
+    if (mapsController === controller) {
+      mapsController = null;
+      mapsLookup = null;
+    }
+  }
+}
+
 function openPlace(place = null, point = null) {
   if (!allowed || placeDialog.open) return;
   cancelAddressLookup();
+  cancelMapsLookup();
+  coordinatesFromLink = false;
   editingPlace = place?.id ?? null;
   placeForm.reset();
   formError(placeForm, "");
@@ -403,10 +461,11 @@ function openPlace(place = null, point = null) {
 
 async function savePlace() {
   const owner = userId;
-  while (addressLookup) {
-    const currentLookup = addressLookup;
-    await currentLookup;
-    if (addressLookup === currentLookup) break;
+  while (addressLookup || mapsLookup) {
+    const pendingAddress = addressLookup;
+    const pendingMaps = mapsLookup;
+    await Promise.all([pendingAddress, pendingMaps]);
+    if (addressLookup === pendingAddress && mapsLookup === pendingMaps) break;
   }
   if (!placeDialog.open || !allowed || owner !== userId) return;
   const data = new FormData(placeForm);
@@ -516,11 +575,28 @@ byId("map-back").onclick = returnToList;
 window.addEventListener("popstate", () => {
   document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
   cancelAddressLookup();
+  cancelMapsLookup();
   syncView();
   if (allowed && byId("map-view").hidden) byId("open-map").focus({ preventScroll: true });
 });
-placeDialog.addEventListener("close", () => { if (!placeDialog.open) cancelAddressLookup(); });
+placeDialog.addEventListener("close", () => {
+  if (placeDialog.open) return;
+  cancelAddressLookup();
+  cancelMapsLookup();
+});
 const coordinateField = placeForm.elements.coordenadas;
+const googleLinkField = placeForm.elements.enlace_google;
+googleLinkField.addEventListener("input", () => {
+  cancelMapsLookup();
+  if (coordinatesFromLink) {
+    coordinateField.value = "";
+    coordinatesFromLink = false;
+  }
+  if (coordinateField.value.trim()) return;
+  const url = googleUrl(googleLinkField.value.trim());
+  if (!url || !isShortGoogleMapsUrl(url)) return;
+  mapsLookup = fillCoordinatesFromLink(url);
+});
 let pastingCoordinates = false;
 coordinateField.addEventListener("paste", () => {
   pastingCoordinates = true;
@@ -529,6 +605,8 @@ coordinateField.addEventListener("paste", () => {
 coordinateField.addEventListener("input", event => {
   const pasted = pastingCoordinates || event.inputType === "insertFromPaste";
   pastingCoordinates = false;
+  coordinatesFromLink = false;
+  cancelMapsLookup();
   cancelAddressLookup();
   if (!pasted || !placeDialog.open) return;
   let point;

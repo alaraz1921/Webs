@@ -1,5 +1,5 @@
-import { coordinates, mapTarget, navigationLinks } from "./places.js";
-import { createCoordinateCopy } from "./coordinate-copy.js";
+import { coordinates, defaultNavigationLink, mapTarget, navigationLinks } from "./places.js";
+import { createCoordinateCopy, createTomTomCopy } from "./coordinate-copy.js";
 
 const leafletUrl = "https://unpkg.com/leaflet@1.9.4/dist/";
 const geocoderUrl = "https://photon.komoot.io/";
@@ -92,15 +92,18 @@ function popupEntry(place, point, category, editPlace) {
   const { google, waze } = navigationLinks(place);
   const links = [
     ["Google Maps", google],
-    ["Waze", waze || navigationLinks({ latitud: point[0], longitud: point[1] }).waze]
+    ["Waze", waze || navigationLinks({ latitud: point[0], longitud: point[1] }).waze],
+    ["App de mapas predeterminada", defaultNavigationLink({ point })]
   ];
   for (const [label, url] of links) {
     if (!url) continue;
     const link = document.createElement("a");
     link.className = "secondary";
     link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+    if (!url.startsWith("geo-navigation:")) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
     link.textContent = label;
     actions.append(link);
   }
@@ -116,7 +119,13 @@ function popupEntry(place, point, category, editPlace) {
   copyButton.className = "secondary";
   copyButton.textContent = "Copiar coordenadas";
   copyButton.onclick = copy;
-  actions.append(edit, copyButton);
+  const tomtom = createTomTomCopy({ address: place.direccion || mapTarget(place).address, point });
+  const tomtomButton = document.createElement("button");
+  tomtomButton.type = "button";
+  tomtomButton.className = "secondary";
+  tomtomButton.textContent = "Copiar para TomTom";
+  tomtomButton.onclick = tomtom.copy;
+  actions.append(tomtomButton, edit, copyButton);
   entry.append(heading);
   if (category) {
     const label = document.createElement("div");
@@ -125,7 +134,7 @@ function popupEntry(place, point, category, editPlace) {
     label.style.setProperty("--saved-marker-fill", category.color);
     entry.append(label);
   }
-  entry.append(actions, feedback);
+  entry.append(actions, feedback, tomtom.feedback);
   return entry;
 }
 
