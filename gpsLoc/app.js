@@ -32,6 +32,9 @@ let editingPlace = null;
 let editingCategory = null;
 let draftController;
 let addressLookup;
+let addressRequestedFor;
+let addressFromPoint = false;
+let addressFromLink = false;
 let mapsController;
 let mapsLookup;
 let coordinatesFromLink = false;
@@ -385,6 +388,25 @@ function cancelAddressLookup() {
   notice(byId("address-status"), "");
 }
 
+function coordinatesChanged() {
+  cancelAddressLookup();
+  addressRequestedFor = null;
+  if (addressFromPoint) {
+    placeForm.elements.direccion.value = "";
+    addressFromPoint = false;
+  }
+}
+
+function requestAddressForCoordinates() {
+  const value = coordinateField.value.trim();
+  if (!value || value === addressRequestedFor || placeForm.elements.direccion.value.trim()) return;
+  let point;
+  try { point = coordinates(value); }
+  catch { return; }
+  addressRequestedFor = value;
+  addressLookup = fillAddress(point);
+}
+
 async function fillAddress(point) {
   const { direccion } = placeForm.elements;
   const addressStatus = byId("address-status");
@@ -394,8 +416,11 @@ async function fillAddress(point) {
   notice(addressStatus, "Buscando una dirección para este punto…");
   try {
     const address = await reverseAddress(point, signal);
-    if (!placeDialog.open || signal.aborted) return;
-    if (address) direccion.value = address;
+    if (!placeDialog.open || signal.aborted || direccion.value.trim()) return;
+    if (address) {
+      direccion.value = address;
+      addressFromPoint = true;
+    }
     notice(addressStatus, address ? "" : "Puedes escribir la dirección si la conoces.");
   } catch {
     if (placeDialog.open && !signal.aborted) notice(addressStatus, "No se encontró una dirección automática. Puedes escribirla.");
@@ -409,13 +434,20 @@ function cancelMapsLookup() {
   notice(byId("google-link-status"), "");
 }
 
-async function fillCoordinatesFromLink(url) {
+function applyLinkCoordinates(point) {
+  coordinateField.value = point.join(", ");
+  coordinatesFromLink = true;
+  notice(byId("google-link-status"), "Coordenadas del enlace añadidas.");
+  requestAddressForCoordinates();
+}
+
+async function fillPlaceFromLink(url) {
   const controller = new AbortController();
   mapsController = controller;
   const { signal } = controller;
   const status = byId("google-link-status");
   const timeout = setTimeout(() => controller.abort("timeout"), 12000);
-  notice(status, "Buscando las coordenadas del enlace…");
+  notice(status, "Buscando el lugar del enlace…");
 
   try {
     const { data, error } = await db.functions.invoke("gps-resolve-maps", {
@@ -426,14 +458,24 @@ async function fillCoordinatesFromLink(url) {
     if (!placeDialog.open || coordinateField.value.trim()) return;
     if (error) throw error;
     const point = Array.isArray(data?.point) ? coordinates(data.point.join(",")) : null;
-    if (point) {
-      coordinateField.value = point.join(", ");
-      coordinatesFromLink = true;
+    const address = typeof data?.address === "string" ? data.address.trim() : "";
+    const { direccion } = placeForm.elements;
+    if (address && !direccion.value.trim()) {
+      direccion.value = address;
+      addressFromLink = true;
     }
-    notice(status, point ? "Coordenadas del enlace añadidas." : "El enlace no incluye un destino con coordenadas. Puedes introducirlas a mano.");
+
+    if (point) {
+      applyLinkCoordinates(point);
+      if (addressFromLink) notice(status, "Dirección y coordenadas del enlace añadidas.");
+    } else {
+      notice(status, addressFromLink
+        ? "Dirección del enlace añadida. Puedes introducir las coordenadas a mano."
+        : "El enlace no incluye coordenadas. Puedes introducirlas a mano.");
+    }
   } catch {
     if (mapsController === controller && placeDialog.open) {
-      notice(status, "No se pudieron obtener las coordenadas. Puedes introducirlas a mano.");
+      notice(status, "No se pudieron obtener datos del enlace. Puedes introducirlos a mano.");
     }
   } finally {
     clearTimeout(timeout);
@@ -449,6 +491,9 @@ function openPlace(place = null, point = null) {
   cancelAddressLookup();
   cancelMapsLookup();
   coordinatesFromLink = false;
+  addressFromPoint = false;
+  addressFromLink = false;
+  addressRequestedFor = null;
   editingPlace = place?.id ?? null;
   placeForm.reset();
   formError(placeForm, "");
@@ -460,14 +505,16 @@ function openPlace(place = null, point = null) {
   fields.coordenadas.value = (point ?? (place && savedCoordinates(place)))?.join(", ") ?? "";
   placeDialog.showModal();
   fields.nombre.focus();
-  if (point) addressLookup = fillAddress(point);
+  if (point) requestAddressForCoordinates();
 }
 
 async function savePlace() {
   const owner = userId;
-  while (addressLookup || mapsLookup) {
+  while (placeDialog.open && allowed && owner === userId) {
+    if (!editingPlace) requestAddressForCoordinates();
     const pendingAddress = addressLookup;
     const pendingMaps = mapsLookup;
+    if (!pendingAddress && !pendingMaps) break;
     await Promise.all([pendingAddress, pendingMaps]);
     if (addressLookup === pendingAddress && mapsLookup === pendingMaps) break;
   }
@@ -592,14 +639,24 @@ const coordinateField = placeForm.elements.coordenadas;
 const googleLinkField = placeForm.elements.enlace_google;
 googleLinkField.addEventListener("input", () => {
   cancelMapsLookup();
+  if (addressFromLink) {
+    placeForm.elements.direccion.value = "";
+    addressFromLink = false;
+  }
   if (coordinatesFromLink) {
     coordinateField.value = "";
     coordinatesFromLink = false;
+    coordinatesChanged();
   }
   if (coordinateField.value.trim()) return;
   const url = googleUrl(googleLinkField.value.trim());
-  if (!url || !isShortGoogleMapsUrl(url)) return;
-  mapsLookup = fillCoordinatesFromLink(url);
+  if (!url) return;
+  if (isShortGoogleMapsUrl(url)) {
+    mapsLookup = fillPlaceFromLink(url);
+  } else if (/^\/maps\/(?:place|search)(?:\/|$)/.test(url.pathname)) {
+    const { point } = mapTarget({ enlace_google: url.href });
+    if (point) applyLinkCoordinates(point);
+  }
 });
 let pastingCoordinates = false;
 coordinateField.addEventListener("paste", () => {
@@ -611,14 +668,16 @@ coordinateField.addEventListener("input", event => {
   pastingCoordinates = false;
   coordinatesFromLink = false;
   cancelMapsLookup();
-  cancelAddressLookup();
-  if (!pasted || !placeDialog.open) return;
-  let point;
-  try { point = coordinates(coordinateField.value); }
-  catch { return; }
-  if (point) addressLookup = fillAddress(point);
+  coordinatesChanged();
+  if (pasted) requestAddressForCoordinates();
 });
-placeForm.elements.direccion.addEventListener("input", cancelAddressLookup);
+coordinateField.addEventListener("change", requestAddressForCoordinates);
+placeForm.elements.direccion.addEventListener("input", () => {
+  cancelAddressLookup();
+  addressFromPoint = false;
+  addressFromLink = false;
+  addressRequestedFor = coordinateField.value.trim();
+});
 placeForm.onsubmit = event => {
   event.preventDefault();
   void submit(placeForm, savePlace);

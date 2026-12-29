@@ -1,4 +1,4 @@
-import { parseShortMapsUrl, resolveMapsPoint } from "./resolve.ts";
+import { parseShortMapsUrl, resolveMapsDestination } from "./resolve.ts";
 
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -42,8 +42,8 @@ Deno.serve(async (request: Request) => {
     if (!permission.ok) return json(503, { error: "unavailable" });
     if (await permission.json() !== true) return json(403, { error: "forbidden" });
 
-    const point = await resolveMapsPoint(url, AbortSignal.timeout(5000));
-    return json(200, { point });
+    const destination = await resolveMapsDestination(url, AbortSignal.timeout(5000));
+    return json(200, destination ?? { point: null, address: null });
   } catch {
     return json(502, { error: "resolve_failed" });
   }

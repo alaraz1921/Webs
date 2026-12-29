@@ -23,11 +23,7 @@ function toPoint(match: RegExpMatchArray | null): [number, number] | null {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
 }
 
-function readPoint(url: URL): [number, number] | null {
-  if (url.protocol !== "https:" || !mapsHost.test(url.hostname)) return null;
-  const parts = url.pathname.split("/");
-  if (parts[1] !== "maps" && !(url.hostname.startsWith("maps.") && url.pathname === "/")) return null;
-
+function readPoint(url: URL, parts: string[]): [number, number] | null {
   if (parts[2] === "place") {
     const data = parts.find(part => part.startsWith("data="));
     const exactPoint = toPoint(data?.match(marker) ?? null);
@@ -53,7 +49,22 @@ function readPoint(url: URL): [number, number] | null {
   return null;
 }
 
-export async function resolveMapsPoint(initialUrl: URL, signal: AbortSignal) {
+function readDestination(url: URL) {
+  if (url.protocol !== "https:" || url.port || url.username || url.password || !mapsHost.test(url.hostname)) return null;
+  const parts = url.pathname.split("/");
+  if (parts[1] !== "maps" && !(url.hostname.startsWith("maps.") && url.pathname === "/")) return null;
+
+  const query = parts[2] === "dir"
+    ? url.searchParams.get("destination")
+    : url.searchParams.get("query") || url.searchParams.get("q");
+  const text = query?.trim().replace(/\s+/g, " ") ?? "";
+  const address = text.length <= 500 && text.includes(",") && /\p{L}/u.test(text) && !/^place_id:/i.test(text)
+    ? text
+    : null;
+  return { point: readPoint(url, parts), address };
+}
+
+export async function resolveMapsDestination(initialUrl: URL, signal: AbortSignal) {
   let shortUrl = parseShortMapsUrl(initialUrl.href);
   for (let hop = 0; shortUrl && hop < 3; hop++) {
     const response = await fetch(shortUrl, { redirect: "manual", signal });
@@ -62,7 +73,7 @@ export async function resolveMapsPoint(initialUrl: URL, signal: AbortSignal) {
     if (![301, 302, 303, 307, 308].includes(response.status) || !location) return null;
     const next = new URL(location, shortUrl);
     shortUrl = parseShortMapsUrl(next.href);
-    if (!shortUrl) return readPoint(next);
+    if (!shortUrl) return readDestination(next);
   }
   return null;
 }
