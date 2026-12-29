@@ -218,9 +218,14 @@ function renderPlaces() {
     nameCell.append(...feedback);
     const row = element("tr", "", "place-row");
     row.addEventListener("click", event => {
-      if (mobileList.matches || event.target.closest("a, button, input")) return;
+      if (event.target.closest("a, button, input")) return;
       const selection = window.getSelection();
       if (selection && !selection.isCollapsed && row.contains(selection.anchorNode)) return;
+      if (mobileList.matches) {
+        menu.focus({ preventScroll: true });
+        openRowActions(place);
+        return;
+      }
       detailsButton.focus({ preventScroll: true });
       openPlaceDetails(place, category);
     });
