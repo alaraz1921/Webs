@@ -6,11 +6,11 @@ export function createCoordinateCopy(point, resolvePoint) {
   });
 }
 
-export function createTomTomCopy({ address, point }) {
-  return createCopy(address || point?.join(", "), null, {
-    label: "Destino para TomTom",
-    copied: "Destino copiado. Abre TomTom, pégalo en Buscar y comprueba el punto en el mapa.",
-    manual: "Copia el destino desde el campo y pégalo en Buscar en TomTom."
+export function createAddressCopy(address) {
+  return createCopy(address?.trim(), null, {
+    label: "Dirección para copiar",
+    copied: "Dirección copiada.",
+    manual: "No se pudo copiar automáticamente. Puedes copiarla desde el campo."
   });
 }
 

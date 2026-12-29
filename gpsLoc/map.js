@@ -1,5 +1,5 @@
 import { coordinates, defaultNavigationLink, mapTarget, navigationLinks } from "./places.js";
-import { createCoordinateCopy, createTomTomCopy } from "./coordinate-copy.js";
+import { createAddressCopy, createCoordinateCopy } from "./coordinate-copy.js";
 
 const leafletUrl = "https://unpkg.com/leaflet@1.9.4/dist/";
 const geocoderUrl = "https://photon.komoot.io/";
@@ -119,13 +119,16 @@ function popupEntry(place, point, category, editPlace) {
   copyButton.className = "secondary";
   copyButton.textContent = "Copiar coordenadas";
   copyButton.onclick = copy;
-  const tomtom = createTomTomCopy({ address: place.direccion || mapTarget(place).address, point });
-  const tomtomButton = document.createElement("button");
-  tomtomButton.type = "button";
-  tomtomButton.className = "secondary";
-  tomtomButton.textContent = "Copiar para TomTom";
-  tomtomButton.onclick = tomtom.copy;
-  actions.append(tomtomButton, edit, copyButton);
+  const addressCopy = createAddressCopy(place.direccion);
+  actions.append(edit, copyButton);
+  if (addressCopy.copy) {
+    const addressButton = document.createElement("button");
+    addressButton.type = "button";
+    addressButton.className = "secondary";
+    addressButton.textContent = "Copiar dirección";
+    addressButton.onclick = addressCopy.copy;
+    actions.append(addressButton);
+  }
   entry.append(heading);
   if (category) {
     const label = document.createElement("div");
@@ -134,7 +137,8 @@ function popupEntry(place, point, category, editPlace) {
     label.style.setProperty("--saved-marker-fill", category.color);
     entry.append(label);
   }
-  entry.append(actions, feedback, tomtom.feedback);
+  entry.append(actions, feedback);
+  if (addressCopy.feedback) entry.append(addressCopy.feedback);
   return entry;
 }
 

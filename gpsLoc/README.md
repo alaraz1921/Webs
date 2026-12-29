@@ -22,6 +22,6 @@ El autocompletado usa la función `gps-resolve-maps` del proyecto compartido de 
 
 En iPhone y iPad compatibles, «Abrir en la app de mapas predeterminada» envía el punto o la dirección al sistema. La app que lo recibe depende de la versión de iOS, la región y la opción seleccionada en Ajustes → Apps → Apps por omisión → Navegación. Consulta la [guía de Apple sobre apps predeterminadas](https://support.apple.com/es-es/121430).
 
-Para usar un favorito en la app gratuita de TomTom, pulsa «Copiar para TomTom» en la fila, en el menú de tres puntos del móvil o en el marcador. gpsLoc copia la dirección si está disponible y, en su defecto, las coordenadas. Abre TomTom, pega el destino en «Buscar» y comprueba el punto antes de iniciar la ruta. Los favoritos guardados únicamente con un enlace corto de Google Maps necesitan una dirección o coordenadas para usar esta acción.
+Cuando un favorito tiene una dirección guardada, la fila, el menú de tres puntos del móvil y el marcador ofrecen «Copiar dirección» además de «Copiar coordenadas». Para usar el destino en la app gratuita de TomTom, copia la dirección o las coordenadas, pégalas en «Buscar» y comprueba el punto antes de iniciar la ruta.
 
 La instalación requiere HTTPS o localhost. En iOS, abre la web en Safari y usa Compartir → Añadir a pantalla de inicio. El service worker almacena los archivos estáticos de gpsLoc. El acceso a Supabase y los mapas requieren conexión.

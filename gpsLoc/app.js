@@ -1,7 +1,7 @@
 import { db, clearSession, remainingTime, startedKey } from "./auth.js";
 import { coordinates, defaultNavigationLink, googleUrl, isShortGoogleMapsUrl, mapTarget, navigationLinks, savedCoordinates, searchKey } from "./places.js";
 import { createMapView, findAddress, reverseAddress } from "./map.js";
-import { createCoordinateCopy, createTomTomCopy } from "./coordinate-copy.js";
+import { createAddressCopy, createCoordinateCopy } from "./coordinate-copy.js";
 
 const byId = id => document.getElementById(id);
 const status = byId("status");
@@ -107,7 +107,7 @@ function placeActions(place) {
   const { point, address } = mapTarget(place);
   const resolvePoint = address ? async () => (await findAddress(address))?.point : null;
   const { copy, feedback } = createCoordinateCopy(point, resolvePoint);
-  const tomtom = createTomTomCopy({ address: place.direccion || address, point });
+  const addressCopy = createAddressCopy(place.direccion);
   const defaultMap = defaultNavigationLink({ point, address });
   const copyButton = iconAction("Copiar coordenadas", "copy", copy);
   if (!copy) copyButton.title = "Esta localización no tiene coordenadas ni dirección disponibles.";
@@ -119,18 +119,22 @@ function placeActions(place) {
     actions.append(iconAction("Abrir en la app de mapas predeterminada", "navigation", defaultMap));
   }
   actions.append(
-    iconAction("Copiar para TomTom", "clipboard", tomtom.copy),
     iconAction("Ver en el mapa de gpsLoc", "map-icon", () => {
       if (rowActionsDialog.open) rowActionsDialog.close();
       openMap(place.id);
     }),
-    copyButton,
+    copyButton
+  );
+  if (addressCopy.copy) {
+    actions.append(iconAction("Copiar dirección", "clipboard", addressCopy.copy));
+  }
+  actions.append(
     iconAction("Editar localización", "edit", () => {
       if (rowActionsDialog.open) rowActionsDialog.close();
       openPlace(place);
     })
   );
-  return { actions, feedback: [feedback, tomtom.feedback].filter(Boolean) };
+  return { actions, feedback: [feedback, addressCopy.feedback].filter(Boolean) };
 }
 
 function openRowActions(place) {
