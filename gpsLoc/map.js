@@ -153,19 +153,22 @@ function popupEntry(place, point, category, editPlace) {
   const heading = document.createElement("h2");
   heading.textContent = place.nombre;
   const actions = document.createElement("div");
-  actions.className = "actions";
+  actions.className = "map-popup-actions";
   const { google, waze } = navigationLinks(place);
+  const defaultMap = defaultNavigationLink({ point });
   const links = [
     ["Google Maps", google],
     ["Waze", waze || navigationLinks({ latitud: point[0], longitud: point[1] }).waze],
-    ["App de mapas predeterminada", defaultNavigationLink({ point })]
+    defaultMap
+      ? ["Abrir en la app de mapas predeterminada", defaultMap]
+      : ["Abrir en Apple Maps", "https://maps.apple.com/place?" + new URLSearchParams({ coordinate: point.join(",") })]
   ];
   for (const [label, url] of links) {
     if (!url) continue;
     const link = document.createElement("a");
     link.className = "secondary";
     link.href = url;
-    if (!url.startsWith("geo-navigation:")) {
+    if (url.startsWith("https:")) {
       link.target = "_blank";
       link.rel = "noopener noreferrer";
     }
@@ -308,7 +311,7 @@ export function createMapView({ onPick, onEdit }) {
         className: "saved-map-marker", iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -26]
       });
       const pin = leafletApi.marker(position, { icon: savedIcon, title: place.nombre, alt: place.nombre })
-        .bindPopup(popup, { maxHeight: 250 }).addTo(layer);
+        .bindPopup(popup, { maxHeight: Math.min(420, Math.max(140, map.getSize().y - 85)) }).addTo(layer);
       group = { pin, position, popup, colors: new Set() };
     }
     const category = markerCategories.get(place.categoria_id);

@@ -112,10 +112,15 @@
 
   <dialog id="place-details-dialog" aria-labelledby="place-details-title">
     <header class="dialog-heading">
-      <h2 id="place-details-title"></h2>
+      <h2 id="place-details-title">Datos de la localización</h2>
       <button class="close" type="button" data-close aria-label="Cerrar" autofocus>×</button>
     </header>
-    <dl id="place-details-list" class="place-details-list"></dl>
+    <div id="place-details-fields"></div>
+    <p id="place-details-feedback" class="muted" role="status" hidden></p>
+    <div class="dialog-actions">
+      <button class="secondary" type="button" data-close>Cerrar</button>
+      <button id="edit-place-details" class="primary" type="button">Editar</button>
+    </div>
   </dialog>
 
   <dialog id="place-dialog" aria-labelledby="place-title">

@@ -101,7 +101,7 @@ function iconAction(label, icon, action) {
   const node = element(isLink ? "a" : "button", "", "icon");
   if (isLink) {
     node.href = action;
-    if (!action.startsWith("geo-navigation:")) {
+    if (action.startsWith("https:")) {
       node.target = "_blank";
       node.rel = "noopener noreferrer";
     }
@@ -154,33 +154,47 @@ function placeActions(place) {
 
 function openPlaceDetails(place, category) {
   if (!allowed || placeDetailsDialog.open) return;
-  const title = byId("place-details-title");
-  const details = byId("place-details-list");
-  title.textContent = place.nombre;
+  const details = byId("place-details-fields");
+  const feedback = byId("place-details-feedback");
   details.replaceChildren();
+  notice(feedback, "");
 
-  const url = googleUrl(place.enlace_google);
-  let googleLink = place.enlace_google;
-  if (url) {
-    const link = element("a", place.enlace_google);
-    link.href = url.href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    googleLink = link;
-  }
   const fields = [
+    ["Nombre", place.nombre],
     ["Categoría", category],
     ["Coordenadas", savedCoordinates(place)?.join(", ")],
     ["Dirección", place.direccion],
-    ["Enlace de Google Maps", googleLink],
+    ["Enlace de Google Maps", place.enlace_google],
     ["Notas", place.notas]
   ];
   for (const [label, value] of fields) {
-    if (!value) continue;
-    const description = element("dd");
-    description.append(value);
-    details.append(element("dt", label), description);
+    const name = element("label", label);
+    const field = element(label === "Notas" ? "textarea" : "input");
+    const id = "place-detail-" + details.childElementCount;
+    field.id = id;
+    field.readOnly = true;
+    field.value = value ?? "";
+    if (field.tagName === "TEXTAREA") field.rows = 3;
+    name.htmlFor = id;
+
+    const copy = value && (async () => {
+      try {
+        await navigator.clipboard.writeText(value);
+        notice(feedback, "Copiado: " + label + ".");
+      } catch {
+        field.focus();
+        field.select();
+        notice(feedback, "El contenido está seleccionado para copiarlo manualmente.");
+      }
+    });
+    const row = element("div", "", "place-detail-field");
+    row.append(name, field, iconAction("Copiar " + label.toLocaleLowerCase("es"), "copy", copy));
+    details.append(row);
   }
+  byId("edit-place-details").onclick = () => {
+    placeDetailsDialog.close();
+    openPlace(place);
+  };
   placeDetailsDialog.showModal();
 }
 
@@ -719,8 +733,9 @@ window.addEventListener("popstate", () => {
 });
 placeDetailsDialog.addEventListener("close", () => {
   if (placeDetailsDialog.open) return;
-  byId("place-details-title").textContent = "";
-  byId("place-details-list").replaceChildren();
+  byId("edit-place-details").onclick = null;
+  byId("place-details-fields").replaceChildren();
+  notice(byId("place-details-feedback"), "");
 });
 placeDialog.addEventListener("close", () => {
   if (placeDialog.open) return;

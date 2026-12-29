@@ -47,6 +47,10 @@ export function navigationLinks(place) {
 
 export function defaultNavigationLink({ point, address }, device = navigator) {
   const { userAgent, maxTouchPoints } = device;
+  const destination = point?.join(",") || address?.trim();
+  if (!destination) return "";
+  if (/Android/.test(userAgent)) return "geo:0,0?q=" + encodeURIComponent(destination);
+
   const mobile = /iPhone|iPad/.test(userAgent);
   const desktopIpad = /Macintosh/.test(userAgent) && maxTouchPoints > 1;
   if (!mobile && !desktopIpad) return "";
@@ -57,8 +61,6 @@ export function defaultNavigationLink({ point, address }, device = navigator) {
     if (major < 18 || (major === 18 && minor < 4)) return "";
   }
 
-  const destination = point?.join(",") || address?.trim();
-  if (!destination) return "";
   const parameter = point ? "coordinate" : "address";
   return "geo-navigation:///place?" + parameter + "=" + encodeURIComponent(destination);
 }
