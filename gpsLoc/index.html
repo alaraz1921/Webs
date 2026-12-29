@@ -119,6 +119,10 @@
       <label>Coordenadas<input name="coordenadas" placeholder="37.191015693774055, -5.761712696037696" aria-describedby="coordinate-help" spellcheck="false"><small id="coordinate-help">Latitud y longitud separadas por coma, con punto decimal.</small></label>
       <label>Dirección<input name="direccion" maxlength="500" autocomplete="off" aria-describedby="address-status"><small id="address-status" role="status" hidden></small></label>
       <label>Enlace de Google Maps<input name="enlace_google" type="url" maxlength="2048" placeholder="https://maps.app.goo.gl/…" aria-describedby="google-link-status"><small id="google-link-status" role="status" hidden></small></label>
+      <div id="point-suggestion-actions" class="actions" hidden>
+        <button id="review-point" class="secondary" type="button" aria-haspopup="dialog">Revisar punto en el mapa</button>
+        <button id="skip-point" class="quiet" type="button">Omitir punto</button>
+      </div>
       <label>Notas<textarea name="notas" rows="3" maxlength="5000"></textarea></label>
       <p class="error" role="alert" hidden></p>
       <div class="dialog-actions">
@@ -127,6 +131,24 @@
         <button class="primary" type="submit">Guardar</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="point-review-dialog" aria-labelledby="point-review-title" aria-describedby="point-review-help">
+    <header class="dialog-heading">
+      <h2 id="point-review-title">Confirmar punto</h2>
+      <button class="close" type="button" data-close aria-label="Volver al formulario">×</button>
+    </header>
+    <p id="point-review-match"></p>
+    <p id="point-review-help" class="muted">Mueve el mapa hasta que la cruz quede sobre el destino.</p>
+    <div class="point-review-viewport">
+      <div id="point-review-map" aria-label="Mapa para ajustar el punto"></div>
+    </div>
+    <p id="point-review-status" role="status"></p>
+    <p id="point-review-coordinates" class="muted"></p>
+    <div class="actions dialog-actions">
+      <button class="secondary" type="button" data-close>Volver</button>
+      <button id="confirm-point" class="primary" type="button" disabled>Confirmar punto</button>
+    </div>
   </dialog>
 
   <dialog id="category-dialog" aria-labelledby="categories-title">

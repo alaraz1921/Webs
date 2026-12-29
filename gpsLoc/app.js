@@ -1,6 +1,6 @@
 import { db, clearSession, remainingTime, startedKey } from "./auth.js";
 import { coordinates, defaultNavigationLink, googleUrl, isShortGoogleMapsUrl, mapTarget, navigationLinks, savedCoordinates, searchKey } from "./places.js";
-import { createMapView, findAddress, reverseAddress } from "./map.js";
+import { createMapView, createPointPreview, findAddress, findLinkAddress, reverseAddress } from "./map.js";
 import { createAddressCopy, createCoordinateCopy } from "./coordinate-copy.js";
 
 const byId = id => document.getElementById(id);
@@ -15,6 +15,9 @@ const rows = byId("place-rows");
 const retry = byId("retry-list");
 const placeDialog = byId("place-dialog");
 const placeForm = byId("place-form");
+const pointDialog = byId("point-review-dialog");
+const pointActions = byId("point-suggestion-actions");
+const confirmPoint = byId("confirm-point");
 const categoryDialog = byId("category-dialog");
 const categoryForm = byId("category-form");
 const messageDialog = byId("message-dialog");
@@ -37,7 +40,14 @@ let addressFromPoint = false;
 let addressFromLink = false;
 let mapsController;
 let mapsLookup;
+let suggestedPoint;
 let coordinatesFromLink = false;
+const pointPreview = createPointPreview({
+  container: byId("point-review-map"),
+  status: byId("point-review-status"),
+  coordinatesLabel: byId("point-review-coordinates"),
+  confirm: confirmPoint
+});
 const mapView = createMapView({
   onPick: point => openPlace(null, point),
   onEdit: openPlace
@@ -427,10 +437,18 @@ async function fillAddress(point) {
   }
 }
 
+function clearSuggestedPoint() {
+  suggestedPoint = null;
+  pointActions.hidden = true;
+  if (pointDialog.open) pointDialog.close();
+  pointPreview.close();
+}
+
 function cancelMapsLookup() {
   mapsController?.abort();
   mapsController = null;
   mapsLookup = null;
+  clearSuggestedPoint();
   notice(byId("google-link-status"), "");
 }
 
@@ -454,6 +472,7 @@ async function fillPlaceFromLink(url) {
       body: { url: url.href },
       signal
     });
+    clearTimeout(timeout);
     if (signal.aborted) throw signal.reason;
     if (!placeDialog.open || coordinateField.value.trim()) return;
     if (error) throw error;
@@ -468,10 +487,10 @@ async function fillPlaceFromLink(url) {
     if (point) {
       applyLinkCoordinates(point);
       if (addressFromLink) notice(status, "Dirección y coordenadas del enlace añadidas.");
+    } else if (address && direccion.value.trim() === address) {
+      await suggestPointForLink(address, signal);
     } else {
-      notice(status, addressFromLink
-        ? "Dirección del enlace añadida. Puedes introducir las coordenadas a mano."
-        : "El enlace no incluye coordenadas. Puedes introducirlas a mano.");
+      notice(status, "El enlace no incluye coordenadas. Puedes introducirlas a mano.");
     }
   } catch {
     if (mapsController === controller && placeDialog.open) {
@@ -482,6 +501,27 @@ async function fillPlaceFromLink(url) {
     if (mapsController === controller) {
       mapsController = null;
       mapsLookup = null;
+    }
+  }
+}
+
+async function suggestPointForLink(address, signal) {
+  const status = byId("google-link-status");
+  const unavailable = "No se encontró un punto para esta dirección. Puedes introducir las coordenadas a mano.";
+  notice(status, "Buscando un punto para esta dirección…");
+  try {
+    const result = await findLinkAddress(address, AbortSignal.any([signal, AbortSignal.timeout(10000)]));
+    if (signal.aborted || !placeDialog.open || placeForm.elements.direccion.value.trim() !== address) return;
+    if (!result) {
+      notice(status, unavailable);
+      return;
+    }
+    suggestedPoint = result;
+    pointActions.hidden = false;
+    notice(status, "Se encontró un punto aproximado. Revísalo en el mapa.");
+  } catch {
+    if (!signal.aborted && placeDialog.open && placeForm.elements.direccion.value.trim() === address) {
+      notice(status, unavailable);
     }
   }
 }
@@ -519,6 +559,7 @@ async function savePlace() {
     if (addressLookup === pendingAddress && mapsLookup === pendingMaps) break;
   }
   if (!placeDialog.open || !allowed || owner !== userId) return;
+  if (suggestedPoint) throw new Error("Confirma el punto en el mapa u omítelo antes de guardar.");
   const data = new FormData(placeForm);
   const nombre = data.get("nombre").trim();
   if (!nombre) throw new Error("Introduce un nombre para la localización.");
@@ -637,6 +678,30 @@ placeDialog.addEventListener("close", () => {
 });
 const coordinateField = placeForm.elements.coordenadas;
 const googleLinkField = placeForm.elements.enlace_google;
+byId("review-point").onclick = () => {
+  if (!placeDialog.open || !suggestedPoint || pointDialog.open) return;
+  byId("point-review-match").textContent = suggestedPoint.label;
+  pointDialog.showModal();
+  void pointPreview.open(suggestedPoint.point);
+};
+pointDialog.addEventListener("close", () => {
+  if (!pointDialog.open) pointPreview.close();
+});
+confirmPoint.onclick = () => {
+  if (!placeDialog.open || !pointDialog.open || !suggestedPoint || confirmPoint.disabled) return;
+  const point = pointPreview.selectedPoint();
+  clearSuggestedPoint();
+  applyLinkCoordinates(point);
+  notice(byId("google-link-status"), "Punto confirmado. Puedes guardar la localización.");
+  formError(placeForm, "");
+  coordinateField.focus();
+};
+byId("skip-point").onclick = () => {
+  clearSuggestedPoint();
+  notice(byId("google-link-status"), "Puedes guardar la dirección sin coordenadas.");
+  formError(placeForm, "");
+  googleLinkField.focus();
+};
 googleLinkField.addEventListener("input", () => {
   cancelMapsLookup();
   if (addressFromLink) {
@@ -673,6 +738,7 @@ coordinateField.addEventListener("input", event => {
 });
 coordinateField.addEventListener("change", requestAddressForCoordinates);
 placeForm.elements.direccion.addEventListener("input", () => {
+  if (suggestedPoint || (addressFromLink && mapsController)) cancelMapsLookup();
   cancelAddressLookup();
   addressFromPoint = false;
   addressFromLink = false;

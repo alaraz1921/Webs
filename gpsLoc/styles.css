@@ -163,6 +163,32 @@ dialog::backdrop { background: #152743a3; }
   box-shadow: 0 2px 8px #182c4926;
 }
 
+#point-review-match { overflow-wrap: anywhere; }
+.point-review-viewport {
+  position: relative;
+  margin-block: 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--soft);
+}
+#point-review-map { height: clamp(180px, 42dvh, 360px); }
+.point-review-viewport::after {
+  content: "";
+  position: absolute;
+  z-index: 450;
+  top: 50%;
+  left: 50%;
+  width: 25px;
+  height: 25px;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(#172f4a, #172f4a) center / 3px 100% no-repeat,
+              linear-gradient(#172f4a, #172f4a) center / 100% 3px no-repeat;
+  filter: drop-shadow(0 0 1px white);
+  pointer-events: none;
+}
+#point-review-status:empty, #point-review-coordinates:empty { display: none; }
+#point-review-dialog .dialog-actions { margin-top: 12px; }
+
 #map-legend {
   position: absolute;
   z-index: 900;

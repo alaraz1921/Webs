@@ -56,6 +56,19 @@ export async function findAddress(query, signal = new AbortController().signal) 
   return { point: coordinates(lat + "," + lng), label: match.properties.name || query };
 }
 
+export async function findLinkAddress(address, signal) {
+  const [name, ...parts] = address.split(",");
+  const shortName = name.split(/\s*[-–—]\s+/u)[0].trim();
+  const streetAddress = parts.join(",").trim();
+  const queries = new Set([address, shortName, streetAddress].filter(Boolean));
+  for (const query of queries) {
+    signal.throwIfAborted();
+    const result = await findAddress(query, signal);
+    if (result) return result;
+  }
+  return null;
+}
+
 export async function reverseAddress([lat, lng], signal) {
   const match = await lookup("reverse", { lat: String(lat), lon: String(lng), radius: "0.5" }, signal);
   if (!match) return "";
@@ -67,6 +80,58 @@ export async function reverseAddress([lat, lng], signal) {
 
 function mapPosition([lat, lng]) {
   return [Math.max(-85.05112878, Math.min(85.05112878, lat)), lng];
+}
+
+function baseTiles(api) {
+  return api.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  });
+}
+
+export function createPointPreview({ container, status, coordinatesLabel, confirm }) {
+  let map;
+  let generation = 0;
+
+  function close() {
+    generation++;
+    map?.remove();
+    map = null;
+    confirm.disabled = true;
+  }
+
+  function selectedPoint() {
+    const { lat, lng } = map.getCenter().wrap();
+    return [Number(lat.toFixed(7)), Number(lng.toFixed(7))];
+  }
+
+  async function open(point) {
+    close();
+    const opening = generation;
+    status.textContent = "Cargando mapa…";
+    coordinatesLabel.textContent = "";
+    try {
+      const api = await loadLeaflet();
+      if (opening !== generation) return;
+      map = api.map(container).setView(mapPosition(point), 16);
+      const showCoordinates = () => { coordinatesLabel.textContent = selectedPoint().join(", "); };
+      map.on("moveend", showCoordinates);
+      showCoordinates();
+      baseTiles(api)
+        .on("tileload", () => {
+          confirm.disabled = false;
+          status.textContent = "";
+        })
+        .on("tileerror", () => {
+          if (confirm.disabled) status.textContent = tileError;
+        })
+        .addTo(map);
+    } catch (error) {
+      if (opening === generation) status.textContent = error.message;
+    }
+  }
+
+  return { open, close, selectedPoint };
 }
 
 function categoryColor(index) {
@@ -377,10 +442,7 @@ export function createMapView({ onPick, onEdit }) {
       if (signal.aborted) return;
       container.hidden = false;
       map = leafletApi.map(container).setView([40.2, -3.7], 6);
-      leafletApi.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      }).on("tileerror", () => { if (!status.textContent) message(tileError); })
+      baseTiles(leafletApi).on("tileerror", () => { if (!status.textContent) message(tileError); })
         .on("tileload", () => { if (status.textContent === tileError) message(""); })
         .addTo(map);
       map.on("click", ({ latlng }) => {
