@@ -14,6 +14,8 @@ const filter = byId("category-filter");
 const rows = byId("place-rows");
 const retry = byId("retry-list");
 const placeDialog = byId("place-dialog");
+const placeDetailsDialog = byId("place-details-dialog");
+const mobileList = window.matchMedia("(max-width: 625px)");
 const placeForm = byId("place-form");
 const pointDialog = byId("point-review-dialog");
 const pointActions = byId("point-suggestion-actions");
@@ -150,6 +152,38 @@ function placeActions(place) {
   return { actions, feedback: [feedback, addressCopy.feedback].filter(Boolean) };
 }
 
+function openPlaceDetails(place, category) {
+  if (!allowed || placeDetailsDialog.open) return;
+  const title = byId("place-details-title");
+  const details = byId("place-details-list");
+  title.textContent = place.nombre;
+  details.replaceChildren();
+
+  const url = googleUrl(place.enlace_google);
+  let googleLink = place.enlace_google;
+  if (url) {
+    const link = element("a", place.enlace_google);
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    googleLink = link;
+  }
+  const fields = [
+    ["Categoría", category],
+    ["Coordenadas", savedCoordinates(place)?.join(", ")],
+    ["Dirección", place.direccion],
+    ["Enlace de Google Maps", googleLink],
+    ["Notas", place.notas]
+  ];
+  for (const [label, value] of fields) {
+    if (!value) continue;
+    const description = element("dd");
+    description.append(value);
+    details.append(element("dt", label), description);
+  }
+  placeDetailsDialog.showModal();
+}
+
 function openRowActions(place) {
   if (rowActionsDialog.open) return;
   const { actions, feedback } = placeActions(place);
@@ -178,7 +212,12 @@ function renderPlaces() {
     const nameCell = element("td");
     const detail = place.direccion || savedCoordinates(place)?.join(", ");
     const category = names.get(place.categoria_id) || "";
-    nameCell.append(element("strong", place.nombre));
+    const detailsButton = element("button", place.nombre, "row-detail-trigger");
+    detailsButton.type = "button";
+    detailsButton.setAttribute("aria-haspopup", "dialog");
+    detailsButton.setAttribute("aria-controls", placeDetailsDialog.id);
+    detailsButton.addEventListener("click", () => openPlaceDetails(place, category));
+    nameCell.append(detailsButton, element("strong", place.nombre, "row-mobile-name"));
     if (detail) nameCell.append(element("div", detail, "place-detail"));
     nameCell.append(element("div", category, "place-detail row-category"));
 
@@ -192,7 +231,14 @@ function renderPlaces() {
     menu.setAttribute("aria-controls", rowActionsDialog.id);
     actionCell.append(menu, actions);
     nameCell.append(...feedback);
-    const row = element("tr");
+    const row = element("tr", "", "place-row");
+    row.addEventListener("click", event => {
+      if (mobileList.matches || event.target.closest("a, button, input")) return;
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed && row.contains(selection.anchorNode)) return;
+      detailsButton.focus({ preventScroll: true });
+      openPlaceDetails(place, category);
+    });
     row.append(nameCell, categoryCell, actionCell);
     rows.append(row);
   }
@@ -670,6 +716,11 @@ window.addEventListener("popstate", () => {
   cancelMapsLookup();
   syncView();
   if (allowed && byId("map-view").hidden) byId("open-map").focus({ preventScroll: true });
+});
+placeDetailsDialog.addEventListener("close", () => {
+  if (placeDetailsDialog.open) return;
+  byId("place-details-title").textContent = "";
+  byId("place-details-list").replaceChildren();
 });
 placeDialog.addEventListener("close", () => {
   if (placeDialog.open) return;
