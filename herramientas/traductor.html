@@ -13,8 +13,8 @@
 <header><div class="topline">Herramienta local · Google Translate</div><h1>Traductor a cuatro idiomas</h1><p class="sub">Escribe una vez y elige el idioma de cada tarjeta. Por defecto: inglés, francés, árabe y wólof.</p></header>
 <form class="panel" id="form">
 <label for="source">Texto original</label>
-<textarea id="source" dir="auto" maxlength="1500" placeholder="Escribe o pega aquí el texto que quieres traducir…" required></textarea>
-<div class="meta"><span>Idioma de origen: detección automática · Ctrl + Intro para traducir</span><span id="count">0 / 1500</span></div>
+<textarea id="source" dir="auto" maxlength="5000" placeholder="Escribe o pega aquí el texto que quieres traducir…" required></textarea>
+<div class="meta"><span>Idioma de origen: detección automática · Ctrl + Intro para traducir</span><span id="count">0 / 5000</span></div>
 <div class="actions">
 <button class="primary" type="submit" id="translate">Traducir a los 4 idiomas</button>
 <button type="button" id="clear">Limpiar</button>
@@ -46,7 +46,7 @@ const LANGS=[
 ['ms','Malayo'],['mg','Malgache'],['mt','Maltés'],['mi','Maorí'],['mr','Maratí'],['mn','Mongol'],['nl','Neerlandés'],['ne','Nepalí'],['no','Noruego'],
 ['or','Oriya'],['om','Oromo'],['pa','Panyabí'],['ps','Pastún'],['fa','Persa'],['pl','Polaco'],['pt','Portugués (Brasil)'],['pt-PT','Portugués (Portugal)'],
 ['qu','Quechua'],['ro','Rumano'],['ru','Ruso'],['sm','Samoano'],['sa','Sánscrito'],['sr','Serbio'],['st','Sesoto'],['sn','Shona'],['sd','Sindi'],
-['so','Somalí'],['sw','Suajili'],['sv','Sueco'],['su','Sundanés'],['th','Tailandés'],['ta','Tamil'],['tt','Tártaro'],['tg','Tayiko'],['te','Telugu'],
+['so','Somalí'],['sw','Suajili'],['sv','Sueco'],['su','Sundanés'],['sus','Susu'],['th','Tailandés'],['ta','Tamil'],['tt','Tártaro'],['tg','Tayiko'],['te','Telugu'],
 ['ti','Tigriña'],['ts','Tsonga'],['tr','Turco'],['tk','Turcomano'],['ak','Twi'],['uk','Ucraniano'],['ug','Uigur'],['ur','Urdu'],['uz','Uzbeko'],
 ['vi','Vietnamita'],['wo','Wólof'],['xh','Xhosa'],['yi','Yidis'],['yo','Yoruba'],['zu','Zulú']
 ].sort((a,b)=>a[1].localeCompare(b[1],'es'));
@@ -120,7 +120,7 @@ function reset(message){
   cards.forEach(c=>{cancel(c);display(c,'La traducción aparecerá aquí.');refreshHead(c);});
   updateCopyAll();status.textContent=message;
 }
-function updateSource(){$('count').textContent=source.value.length+' / 1500';reset(source.value.trim()?'Pulsa «Traducir» para obtener los resultados.':'Introduce un texto para comenzar.');}
+function updateSource(){$('count').textContent=source.value.length+' / 5000';reset(source.value.trim()?'Pulsa «Traducir» para obtener los resultados.':'Introduce un texto para comenzar.');}
 source.addEventListener('input',updateSource);
 $('clear').addEventListener('click',()=>{source.value='';updateSource();source.focus();});
 source.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();if(!submit.disabled)$('form').requestSubmit();}});
