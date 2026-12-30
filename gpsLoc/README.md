@@ -4,7 +4,36 @@ Aplicación estática para gestionar localizaciones personales. Se sirve desde `
 
 ## Supabase
 
-En el [SQL Editor del proyecto compartido](https://supabase.com/dashboard/project/nxuqkvuvmllqihaefjky/sql), ejecuta [la migración de gpsLoc](../supabase/migrations/20261211120000_gps_loc.sql) una vez. Para autorizar una cuenta existente de Supabase Auth, usa su UUID de Authentication → Users.
+### Aplicar las migraciones
+
+El [proyecto compartido de Webs](https://supabase.com/dashboard/project/nxuqkvuvmllqihaefjky) tiene activado el despliegue a producción desde `main`. Al recibir un push a esa rama, la integración de GitHub aplica las versiones pendientes de `supabase/migrations/` en orden y registra cada una en `supabase_migrations.schema_migrations`. El resultado aparece en el check **Supabase Preview** del commit. [Integración de GitHub en Supabase](https://supabase.com/docs/guides/deployment/branching/github-integration#deploying-changes-to-production)
+
+1. Guarda cada cambio de esquema en un archivo nuevo con el formato `supabase/migrations/<fecha UTC YYYYMMDDHHMMSS>_<nombre>.sql`. Conserva las versiones ya aplicadas.
+2. Prueba la migración en una base local o de pruebas y súbela al repositorio para que llegue a `main`. La [migración inicial de gpsLoc](../supabase/migrations/20261211120000_gps_loc.sql) crea las tablas y políticas. La [migración de acceso administrativo](../supabase/migrations/20261217130000_admin_personal_app_access.sql) requiere también que exista la tabla de autorizaciones de FinTin.
+3. Comprueba que **Supabase Preview** termina correctamente. Reserva el SQL Editor de producción para consultas de diagnóstico y operaciones de datos autorizadas. Ejecutar allí el contenido de una migración deja su versión fuera del historial automático.
+
+### Si Supabase indica que la tabla ya existe
+
+Un error `42P07` al crear `gps_usuarios_autorizados` puede indicar que el SQL se ejecutó manualmente y que su versión falta en el historial. Usa estos comandos desde la raíz de Webs para consultar el historial del proyecto correcto.
+
+```sh
+supabase login
+supabase link --project-ref nxuqkvuvmllqihaefjky
+supabase migration list --linked
+```
+
+Antes de reparar el historial, compara el esquema remoto con **toda** la migración afectada, incluidas las tablas, restricciones, índices, funciones, políticas y permisos que defina. Si la versión falta y todos los cambios ya existen, puedes registrarla como aplicada. El ejemplo siguiente corresponde a la migración inicial de gpsLoc.
+
+```sh
+supabase migration repair 20261211120000 --status applied --linked
+supabase migration list --linked
+```
+
+`migration repair` actualiza el historial sin ejecutar el SQL de la migración ni cambiar las filas de gpsLoc. Si detectas diferencias o una aplicación parcial, revisa y reconcilia el esquema conservando las tablas y sus datos antes de registrar la versión. Tras la reparación, comprueba **Supabase Preview** en un nuevo push a `main`. [Guía de reparación del historial de Supabase](https://supabase.com/docs/guides/deployment/database-migrations#step-3-if-the-migration-history-table-is-wrong)
+
+### Autorizar una cuenta
+
+Para autorizar una cuenta existente de Supabase Auth, usa su UUID de Authentication → Users.
 
 ```sql
 insert into public.gps_usuarios_autorizados (user_id)
