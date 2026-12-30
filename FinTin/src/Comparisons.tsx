@@ -113,16 +113,16 @@ export function ComparisonsPage({
                     month
                       ? years.map((y, i) => ({
                           name: period(y),
-                          color: i === 0 ? "#94a3b8" : "#2563eb",
+                          color: i === 0 ? "var(--series-income-previous)" : "var(--series-income)",
                           values: result.summary[i],
                         }))
                       : ["Ingresos", "Gastos", "Neto"].flatMap((name, metric) =>
                           years.map((y, i) => ({
                             name: `${name} ${y}`,
                             color: [
-                              ["#93c5fd", "#2563eb"],
-                              ["#fca5a5", "#dc2626"],
-                              ["#86efac", "#15803d"],
+                              ["var(--series-income-previous)", "var(--series-income)"],
+                              ["var(--series-expense-previous)", "var(--series-expense)"],
+                              ["var(--series-net-previous)", "var(--series-net)"],
                             ][metric][i],
                             values: result.monthly[i].map((m) => m[metric]),
                           })),

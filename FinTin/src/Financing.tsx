@@ -463,7 +463,7 @@ function FinancingDetails({
             className="financing-pie"
             aria-hidden="true"
             style={{
-              background: `conic-gradient(#2563eb 0% ${paidShare}%, #bfdbfe ${paidShare}% 100%)`,
+              background: `conic-gradient(var(--series-income) 0% ${paidShare}%, var(--series-contract-pending) ${paidShare}% 100%)`,
             }}
           />
           <figcaption>
@@ -472,11 +472,11 @@ function FinancingDetails({
             </strong>
             <ul className="chart-legend">
               <li>
-                <i style={{ background: "#2563eb" }} /> Pagado:{" "}
+                <i style={{ background: "var(--series-income)" }} /> Pagado:{" "}
                 {moneyWithSymbol(totals.paid)}
               </li>
               <li>
-                <i style={{ background: "#bfdbfe" }} /> Pendiente:{" "}
+                <i style={{ background: "var(--series-contract-pending)" }} /> Pendiente:{" "}
                 {moneyWithSymbol(Decimal.max(0, totals.pending))}
               </li>
             </ul>

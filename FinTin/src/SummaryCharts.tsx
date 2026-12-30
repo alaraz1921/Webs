@@ -16,14 +16,14 @@ import { Empty, ErrorBox, Field, Panel } from "./ui";
 import { YearPicker } from "./YearPicker";
 
 const categoryColors = [
-  "#4f63e8",
-  "#16824b",
-  "#0284c7",
-  "#d97706",
-  "#a236c6",
-  "#64748b",
-  "#dc4655",
-  "#0f766e",
+  "var(--category-1)",
+  "var(--category-2)",
+  "var(--category-3)",
+  "var(--category-4)",
+  "var(--category-5)",
+  "var(--category-6)",
+  "var(--category-7)",
+  "var(--category-8)",
 ];
 const formatShare = new Intl.NumberFormat("es-ES", {
   style: "percent",
@@ -257,20 +257,20 @@ export function SummaryCharts({
     return [
       {
         name: "Ingresos",
-        color: "#2563eb",
+        color: "var(--series-income)",
         values: monthly.map((m) => m.income),
       },
       {
         name: "Gastos",
-        color: "#dc2626",
+        color: "var(--series-expense)",
         values: monthly.map((m) => m.expense),
       },
       {
         name: "No computables",
-        color: "#94a3b8",
+        color: "var(--series-neutral)",
         values: monthly.map((m) => m.other),
       },
-      { name: "Neto", color: "#15803d", values: monthly.map((m) => m.net) },
+      { name: "Neto", color: "var(--series-net)", values: monthly.map((m) => m.net) },
     ];
   };
   const chart = (content: React.ReactNode) =>
@@ -421,7 +421,7 @@ export function SummaryCharts({
                 {
                   name:
                     options.find((c) => c.key === selected)?.name || "Gastos",
-                  color: "#dc2626",
+                  color: "var(--series-expense)",
                   values: evolution.map((e) => e.value),
                 },
               ]}

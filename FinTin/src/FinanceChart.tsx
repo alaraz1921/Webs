@@ -67,7 +67,7 @@ export function FinanceChart({
                   x2={left + width}
                   y1={y(value)}
                   y2={y(value)}
-                  stroke="#e2e8f0"
+                  stroke="var(--line-subtle)"
                 />
                 <text
                   x={left - 8}
@@ -85,7 +85,7 @@ export function FinanceChart({
             x2={left + width}
             y1={y(0)}
             y2={y(0)}
-            stroke="#94a3b8"
+            stroke="var(--line-control)"
           />
           {labels.map(
             (label, i) =>
@@ -145,7 +145,7 @@ export function FinanceChart({
                     cy={y(n)}
                     r={4}
                     fill={s.color}
-                    stroke="white"
+                    stroke="var(--surface-raised)"
                     strokeWidth="1"
                   >
                     <title>{description}</title>
