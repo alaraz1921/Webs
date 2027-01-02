@@ -1,6 +1,8 @@
+import { resolveLoginEmail } from '../../assets/login-identifier.mjs';
+
 const supabaseClient = window.websSupabase;
 const loginForm = document.getElementById('trastero-login-form');
-const emailInput = document.getElementById('trastero-email');
+const identifierInput = document.getElementById('trastero-identifier');
 const passwordInput = document.getElementById('trastero-password');
 const messageBox = document.getElementById('trastero-login-message');
 
@@ -31,20 +33,22 @@ loginForm.addEventListener('submit', async (event) => {
     setLoginLoading(true);
     messageBox.hidden = true;
 
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email: emailInput.value.trim(),
-        password: passwordInput.value
-    });
+    try {
+        const email = await resolveLoginEmail(supabaseClient, identifierInput.value);
+        if (!email) throw new Error('Identificador no válido');
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password: passwordInput.value
+        });
+        if (error || !data?.user) throw new Error('Inicio de sesión no válido');
 
-    setLoginLoading(false);
-
-    if (error || !data?.user) {
-        showLoginMessage('No se pudo iniciar sesion. Revisa el email y la clave.', 'error');
-        return;
+        passwordInput.value = '';
+        await enterTraster();
+    } catch {
+        showLoginMessage('No se pudo iniciar sesión. Revisa el correo o alias y la contraseña.', 'error');
+    } finally {
+        setLoginLoading(false);
     }
-
-    passwordInput.value = '';
-    await enterTraster();
 });
 
 async function initLogin() {

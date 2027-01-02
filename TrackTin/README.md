@@ -6,7 +6,7 @@ La publicación se realiza junto al resto del repositorio en `https://www.alaraz
 
 ## Funcionalidades implementadas
 
-- Inicio y cierre de sesión con correo y contraseña mediante Supabase, con comprobación de permisos de acceso a TrackTin.
+- Inicio y cierre de sesión con correo electrónico o alias y contraseña mediante Supabase, con comprobación de permisos de acceso a TrackTin.
 - Inicio con títulos en seguimiento, pendientes, favoritos, añadidos recientemente y siguiente episodio pendiente.
 - Búsqueda de películas y series en TMDB o entre los títulos de las listas personales.
 - Fichas con carátula, año, géneros, clasificación por edades de España, sinopsis desplegable y plataformas disponibles en España según los datos de TMDB. Si falta la clasificación española, se indica que no está disponible.

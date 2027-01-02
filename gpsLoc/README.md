@@ -41,7 +41,7 @@ values ('UUID-DE-AUTHENTICATION')
 on conflict (user_id) do update set activo = true;
 ```
 
-El acceso sigue el modelo de FinTin, con correo y contraseña de Supabase Auth, sesión local de 7 días y autorización explícita por aplicación. Cada usuario puede consultar y modificar sus propias categorías y localizaciones. Para eliminar una categoría con localizaciones, primero reasígnalas a otra.
+El acceso sigue el modelo de FinTin, con correo electrónico o alias de Games y contraseña de Supabase Auth, sesión local de 7 días y autorización explícita por aplicación. Cada usuario puede consultar y modificar sus propias categorías y localizaciones. Para eliminar una categoría con localizaciones, primero reasígnalas a otra.
 
 ## Mapas e instalación
 

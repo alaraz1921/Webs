@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { config } from './config.js';
 import { openListPicker } from './list-picker.js';
+import { resolveLoginEmail } from '../../assets/login-identifier.mjs';
 
 const sb=createClient(config.SUPABASE_URL,config.SUPABASE_ANON_KEY),app=document.querySelector('#app');
 const state={session:null,view:'inicio',detailFrom:'buscar',query:'',scope:'tmdb',results:[],media:[],customLists:[],listItems:[],statsEpisodes:[],nextEpisodes:[],selectedList:null,mainListFilter:'all',editingMedia:null,confirmSeries:null,detail:null,seasons:[],seasonData:{},openSeasons:new Set(),episodeProgress:[],filters:{type:'all',status:'all',favorite:false},menuOpen:false,loading:false,accessDenied:false};
@@ -25,7 +26,28 @@ function ageRating(m){
 function toast(t){const n=document.createElement('div');n.className='toast';n.textContent=t;document.body.append(n);setTimeout(()=>n.remove(),3500)}
 function nav(){return `<nav class="nav">${[['inicio','⌂ Inicio'],['buscar','⌕ Buscar'],['lista','⚑ En Seguimiento'],['custom-lists','▣ Listas'],['estadisticas','◒ Estadísticas'],['perfil','◎ Perfil']].map(([v,l])=>`<button class="${state.view===v?'active':''}" data-view="${v}">${l}</button>`).join('')}</nav>`}
 function shell(content){app.innerHTML=`<div class="shell"><header class="topbar">${brandLogo}<div class="row"><button class="menu-button" data-menu-toggle aria-expanded="${state.menuOpen}" aria-label="Abrir menú">☰</button></div></header><div class="menu-panel ${state.menuOpen?'open':''}">${nav()}<button class="menu-logout" data-action="logout">↪ Cerrar sesión</button></div><div class="layout"><aside class="sidebar">${nav()}</aside><main>${content}</main></div></div>`;bind()}
-function auth(){app.innerHTML=`<section class="auth"><div class="auth-card">${brandLogo}<h1>Tu próxima historia empieza aquí</h1><p class="muted">Sigue tus películas, series y episodios en un solo lugar.</p><form id="auth-form" class="card"><label>Correo<input class="input" type="email" name="email" required autocomplete="email"></label><br><label>Contraseña<input class="input" type="password" name="password" minlength="6" required autocomplete="current-password"></label><br><button class="btn" type="submit">Iniciar sesión</button><p id="auth-msg" class="muted"></p></form></div></section>`;document.querySelector('#auth-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),r=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});document.querySelector('#auth-msg').textContent=r.error?.message||'Listo.'}}
+function auth(){app.innerHTML=`<section class="auth"><div class="auth-card">${brandLogo}<h1>Tu próxima historia empieza aquí</h1><p class="muted">Sigue tus películas, series y episodios en un solo lugar.</p><form id="auth-form" class="card"><label>Correo electrónico o alias<input class="input" type="text" name="identifier" required autocomplete="username" autocapitalize="none" spellcheck="false"></label><br><label>Contraseña<input class="input" type="password" name="password" minlength="6" required autocomplete="current-password"></label><br><button class="btn" type="submit">Iniciar sesión</button><p id="auth-msg" class="muted"></p></form></div></section>`;
+  const form = document.querySelector('#auth-form');
+  const message = document.querySelector('#auth-msg');
+  const button = form.querySelector('button[type="submit"]');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const data = new FormData(form);
+    button.disabled = true;
+    message.textContent = '';
+    try {
+      const email = await resolveLoginEmail(sb, data.get('identifier'));
+      if (!email) throw new Error('Revisa el correo o alias y la contraseña.');
+      const { error } = await sb.auth.signInWithPassword({ email, password: data.get('password') });
+      if (error) throw error;
+      message.textContent = 'Listo.';
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
 function accessDenied(){app.innerHTML=`<section class="auth"><div class="auth-card">${brandLogo}<h1>Acceso no autorizado</h1><p class="muted">Tu cuenta no tiene permisos para entrar en TrackTin. Solicita acceso a un administrador.</p><button class="btn" id="tracktin-logout">Cerrar sesión</button></div></section>`;document.querySelector('#tracktin-logout').onclick=async()=>{await sb.auth.signOut();state.session=null;state.accessDenied=false;render()}}
 async function tmdb(path,params={}){const q=new URLSearchParams({path,...params}),{data:{session}}=await sb.auth.getSession(),r=await fetch(`${config.TMDB_PROXY_URL}?${q}`,{headers:session?.access_token?{Authorization:`Bearer ${session.access_token}`}:{}});if(!r.ok)throw Error('No se pudo consultar TMDB');return r.json()}
 function posterCard(m){const id=m.tmdb_id??m.id,title=m.title||m.name||`TMDB #${id}`;return `<article class="card media-card"><button class="media-link" data-detail="${id}" data-type="${m.media_type||'movie'}"><img class="poster" loading="lazy" src="${img(m.poster_path)}" alt="Carátula de ${esc(title)}"><span>${esc(title)}</span></button><div class="card-body"><p class="muted">${statusLabels[m.status]||((m.release_date||m.first_air_date||'').slice(0,4)||'—')} · ${m.media_type==='tv'?'Serie':'Película'}</p></div></article>`}

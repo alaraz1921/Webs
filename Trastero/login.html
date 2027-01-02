@@ -24,8 +24,8 @@
             <h1>Iniciar sesion</h1>
             <p>Accede a tu inventario para gestionar carpetas, items, fotos y etiquetas QR.</p>
             <form id="trastero-login-form">
-                <label for="trastero-email">Email</label>
-                <input id="trastero-email" name="email" type="email" autocomplete="username" required>
+                <label for="trastero-identifier">Correo electrónico o alias</label>
+                <input id="trastero-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
                 <label for="trastero-password">Clave</label>
                 <input id="trastero-password" name="password" type="password" autocomplete="current-password" required>
                 <button type="submit">Entrar en Traster</button>
@@ -34,6 +34,6 @@
         </section>
     </main>
     <script src="../assets/supabase-client.js"></script>
-    <script src="js/trastero-login.js"></script>
+    <script type="module" src="js/trastero-login.js"></script>
 </body>
 </html>

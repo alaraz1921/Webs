@@ -1,7 +1,8 @@
-const cacheName = "gpsloc-shell-v29";
+const cacheName = "gpsloc-shell-v30";
 const base = new URL(self.registration.scope);
 const shell = [
   "index.html", "styles.css", "app.js", "auth.js", "config.js", "places.js",
+  "../assets/login-identifier.mjs",
   "map.html", "map.js", "coordinate-copy.js", "actions.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"
 ].map(path => new URL(path, base).href);
 const navigations = new Map([

@@ -513,34 +513,51 @@ describe("Continuidad de sesión y autorización", () => {
     );
     expect(row.children[4].textContent).toBe("Cuenta ficticiaBanco ficticio");
   });
-  it("muestra únicamente el acceso discreto con campos y mantiene el inicio de sesión", async () => {
-    auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
-    auth.signInWithPassword.mockResolvedValue({ error: null });
-    render(<App />);
-    const u = userEvent.setup();
-    await screen.findByRole("button", { name: "Entrar en FinTin" });
-    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
-      "FinTin",
-    ]);
-    expect(
-      document.querySelector<HTMLImageElement>(".access-logo")?.src,
-    ).toContain("fintin-logo.png");
-    expect(
-      screen.queryByText(
-        /Haz espacio|Todo en orden|MENOS RUIDO|Acceso exclusivo/,
-      ),
-    ).toBeNull();
-    await u.type(
-      screen.getByLabelText("Correo electrónico"),
-      "prueba@example.invalid",
-    );
-    await u.type(screen.getByLabelText("Contraseña"), "clave-ficticia");
-    await u.click(screen.getByRole("button", { name: "Entrar en FinTin" }));
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({
-      email: "prueba@example.invalid",
-      password: "clave-ficticia",
-    });
-  });
+  it.each(["prueba@example.invalid", "Mi.alias"])(
+    "conserva el formulario de acceso y permite entrar con %s",
+    async (identifier) => {
+      auth.getSession.mockResolvedValue({
+        data: { session: null },
+        error: null,
+      });
+      auth.signInWithPassword.mockResolvedValue({ error: null });
+      api.rpc.mockResolvedValue({
+        data: "prueba@example.invalid",
+        error: null,
+      });
+      render(<App />);
+      const u = userEvent.setup();
+      await screen.findByRole("button", { name: "Entrar en FinTin" });
+      expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+        "FinTin",
+      ]);
+      expect(
+        document.querySelector<HTMLImageElement>(".access-logo")?.src,
+      ).toContain("fintin-logo.png");
+      expect(
+        screen.queryByText(
+          /Haz espacio|Todo en orden|MENOS RUIDO|Acceso exclusivo/,
+        ),
+      ).toBeNull();
+      await u.type(
+        screen.getByLabelText("Correo electrónico o alias"),
+        identifier,
+      );
+      await u.type(screen.getByLabelText("Contraseña"), "clave-ficticia");
+      await u.click(screen.getByRole("button", { name: "Entrar en FinTin" }));
+      if (identifier.includes("@")) {
+        expect(api.rpc).not.toHaveBeenCalled();
+      } else {
+        expect(api.rpc).toHaveBeenCalledWith("resolve_games_login_email", {
+          p_identifier: identifier,
+        });
+      }
+      expect(auth.signInWithPassword).toHaveBeenCalledWith({
+        email: "prueba@example.invalid",
+        password: "clave-ficticia",
+      });
+    },
+  );
   it("pliega el menú de escritorio a iconos sin perder filtros ni navegación", async () => {
     render(<App />);
     const u = userEvent.setup();

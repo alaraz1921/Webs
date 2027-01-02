@@ -1,5 +1,6 @@
 import { iconAction } from "./actions.js";
 import { db, clearSession, remainingTime, startedKey } from "./auth.js";
+import { resolveLoginEmail } from "../assets/login-identifier.mjs";
 import { coordinates, defaultNavigationLink, googleUrl, isShortGoogleMapsUrl, mapTarget, navigationLinks, savedCoordinates, searchKey } from "./places.js";
 import { createMapView, createPointPreview, findAddress, findLinkAddress, reverseAddress } from "./map.js";
 import { createAddressCopy, createCoordinateCopy } from "./coordinate-copy.js";
@@ -826,8 +827,10 @@ login.onsubmit = event => {
   event.preventDefault();
   void submit(login, async () => {
     clearSession();
-    const { email, password } = login.elements;
-    checked(await db.auth.signInWithPassword({ email: email.value.trim(), password: password.value }));
+    const { identifier, password } = login.elements;
+    const email = await resolveLoginEmail(db, identifier.value);
+    if (!email) throw new Error("Revisa el correo o alias y la contraseña.");
+    checked(await db.auth.signInWithPassword({ email, password: password.value }));
     login.reset();
   });
 };

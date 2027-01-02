@@ -1,4 +1,4 @@
-const CACHE_NAME = 'trastero-v14';
+const CACHE_NAME = 'trastero-v15';
 const APP_SHELL = [
   './index.html',
   './login.html',
@@ -17,7 +17,8 @@ const APP_SHELL = [
   './assets/search.png',
   './assets/pwa-icon-192.png',
   './assets/pwa-icon-512.png',
-  '../assets/supabase-client.js'
+  '../assets/supabase-client.js',
+  '../assets/login-identifier.mjs'
 ];
 
 self.addEventListener('install', (event) => {
@@ -28,7 +29,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('trastero-v') && key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });

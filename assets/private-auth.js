@@ -1,7 +1,9 @@
+import { resolveLoginEmail } from './login-identifier.mjs';
+
 const supabaseClient = window.websSupabase;
 
 const loginForm = document.getElementById('private-login-form');
-const emailInput = document.getElementById('private-email');
+const identifierInput = document.getElementById('private-identifier');
 const passwordInput = document.getElementById('private-password');
 const messageBox = document.getElementById('private-message');
 const authPanel = document.getElementById('private-auth-panel');
@@ -67,20 +69,22 @@ loginForm.addEventListener('submit', async (event) => {
     setLoading(true);
     messageBox.hidden = true;
 
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email: emailInput.value.trim(),
-        password: passwordInput.value
-    });
+    try {
+        const email = await resolveLoginEmail(supabaseClient, identifierInput.value);
+        if (!email) throw new Error('Identificador no válido');
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password: passwordInput.value
+        });
+        if (error || !data?.user) throw new Error('Inicio de sesión no válido');
 
-    setLoading(false);
-
-    if (error) {
-        showMessage('No se pudo iniciar sesion. Revisa el email y la clave.', 'error');
-        return;
+        passwordInput.value = '';
+        await showPrivateContent(data.user);
+    } catch {
+        showMessage('No se pudo iniciar sesión. Revisa el correo o alias y la contraseña.', 'error');
+    } finally {
+        setLoading(false);
     }
-
-    passwordInput.value = '';
-    showPrivateContent(data.user);
 });
 
 logoutButton.addEventListener('click', async () => {

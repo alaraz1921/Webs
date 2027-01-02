@@ -21,8 +21,8 @@
             <h1 class="access-panel-title">CONTROL DE ACCESO</h1>
             <p>Acceso reservado</p>
             <form id="private-login-form">
-                <label for="private-email">Email</label>
-                <input id="private-email" name="email" type="email" autocomplete="username" required>
+                <label for="private-identifier">Correo electrónico o alias</label>
+                <input id="private-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 
                 <label for="private-password">Clave</label>
                 <input id="private-password" name="password" type="password" autocomplete="current-password" required>
@@ -54,6 +54,6 @@
         </a>
     </main>
     <script src="../assets/supabase-client.js"></script>
-    <script src="../assets/private-auth.js"></script>
+    <script type="module" src="../assets/private-auth.js"></script>
 </body>
 </html>

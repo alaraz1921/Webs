@@ -257,15 +257,35 @@ export default function App() {
           button="Entrar en FinTin"
           onSave={async (d) => {
             beginFinTinSignIn();
-            const r = await client().auth.signInWithPassword({
-              email: text(d, "email"),
+            const supabase = client();
+            const identifier = text(d, "identifier");
+            const email = identifier.includes("@")
+              ? identifier
+              : (
+                  await supabase.rpc("resolve_games_login_email", {
+                    p_identifier: identifier,
+                  })
+                ).data;
+            if (typeof email !== "string" || !email)
+              throw new Error(
+                "No se pudo iniciar sesión. Revisa el correo o alias y la contraseña.",
+              );
+            const r = await supabase.auth.signInWithPassword({
+              email,
               password: String(d.get("password") || ""),
             });
             if (r.error) throw r.error;
           }}
         >
-          <Field label="Correo electrónico">
-            <input name="email" type="email" autoComplete="username" required />
+          <Field label="Correo electrónico o alias">
+            <input
+              name="identifier"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+            />
           </Field>
           <Field label="Contraseña">
             <input
