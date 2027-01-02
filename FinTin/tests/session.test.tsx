@@ -146,7 +146,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("Continuidad de sesión y autorización", () => {
-  it("restaura el acceso dentro del plazo y lo cierra tras 12 horas al volver a la pestaña", async () => {
+  it("restaura el acceso dentro del plazo y lo cierra tras 24 horas al volver a la pestaña", async () => {
     const start = Date.now();
     render(<App />);
     await screen.findByRole("navigation", { name: "Principal" });
@@ -156,7 +156,7 @@ describe("Continuidad de sesión y autorización", () => {
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     vi.restoreAllMocks();
   });
-  it("rechaza una sesión guardada cuyo inicio ya tiene más de 12 horas", async () => {
+  it("rechaza una sesión guardada cuyo inicio ya tiene más de 24 horas", async () => {
     localStorage.setItem(
       authStartedKey,
       String(Date.now() - sessionLifetimeMs - 1),
@@ -244,6 +244,7 @@ describe("Continuidad de sesión y autorización", () => {
     ]);
     render(<App />);
     const u = userEvent.setup();
+    await chooseYear(u, "2026");
     const usd = await screen.findByRole("region", { name: "Resumen en USD" });
     await u.click(
       await within(usd).findByRole("button", { name: "1.000,00 USD" }),
@@ -323,6 +324,7 @@ describe("Continuidad de sesión y autorización", () => {
     ]);
     render(<App />);
     const u = userEvent.setup();
+    await chooseYear(u, "2026");
     const summary = await screen.findByRole("region", {
       name: "Resumen en EUR",
     });

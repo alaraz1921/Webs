@@ -2,7 +2,7 @@ import { supabaseUrl, publicKey } from "./config.js";
 
 const sessionKey = "gpsloc.auth.session";
 export const startedKey = "gpsloc.auth.started-at";
-const lifetime = 12 * 60 * 60 * 1000;
+const lifetime = 7 * 24 * 60 * 60 * 1000;
 const fallback = new Map();
 
 function read(key) {

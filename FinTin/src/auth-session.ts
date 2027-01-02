@@ -1,6 +1,6 @@
 export const authStorageKey = "fintin.auth.session";
 export const authStartedKey = "fintin.auth.started-at";
-export const sessionLifetimeMs = 12 * 60 * 60 * 1000;
+export const sessionLifetimeMs = 24 * 60 * 60 * 1000;
 
 const memory = new Map<string, string>();
 

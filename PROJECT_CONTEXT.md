@@ -267,7 +267,7 @@ Roles por proyecto (`project_members.role`):
 | TrackTin | Cualquiera de los tres roles en `tracktin` activo. Puede gestionar sus propios datos. |
 | Trastero | `viewer` general y `editor` en `trastero` activo. Puede gestionar sus propios registros. |
 | Editor de EscapeTin / Gincanas | `editor` u `owner` en `gincanas` activo y acceso de Games validado o temporal vigente. |
-| gpsLoc y FinTin | Una autorización activa por aplicación. Cada usuario gestiona sus propios datos. |
+| gpsLoc y FinTin | Una autorización activa por aplicación. Cada usuario gestiona sus propios datos. La sesión local dura 7 días en gpsLoc y 24 horas en FinTin desde el inicio de sesión. |
 | EvenTin | Usa otro Supabase. Su `admin` gestiona todos los eventos y su `user` el evento que tiene asignado. |
 
 El cartón de Bingo es público. En Infiltrado se puede entrar como invitado a una partida online mediante su código.

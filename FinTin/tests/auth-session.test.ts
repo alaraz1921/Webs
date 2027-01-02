@@ -12,13 +12,13 @@ import {
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
-it("conserva la sesión durante 12 horas sin ampliar el plazo al renovar el token", () => {
+it("conserva la sesión durante 24 horas sin ampliar el plazo al renovar el token", () => {
   const start = 1_800_000_000_000;
   vi.spyOn(Date, "now").mockReturnValue(start);
   authStorage.setItem(authStorageKey, "sesión-sintética");
   expect(authStorage.getItem(authStorageKey)).toBe("sesión-sintética");
   expect(localStorage.getItem(authStartedKey)).toBe(String(start));
-  vi.spyOn(Date, "now").mockReturnValue(start + 11 * 60 * 60 * 1000);
+  vi.spyOn(Date, "now").mockReturnValue(start + 23 * 60 * 60 * 1000);
   authStorage.setItem(authStorageKey, "token-renovado-sintético");
   expect(localStorage.getItem(authStartedKey)).toBe(String(start));
   expect(remainingSessionMs()).toBe(60 * 60 * 1000);
