@@ -12,6 +12,7 @@ type CreateUserPayload = {
     password?: string;
     display_name?: string;
     event_code?: string;
+    login_alias?: string | null;
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -80,9 +81,14 @@ serve(async (request) => {
     const password = String(payload.password || "");
     const displayName = cleanText(payload.display_name);
     const eventCode = cleanText(payload.event_code);
+    const loginAlias = cleanText(payload.login_alias).toLowerCase() || null;
 
     if (!email || !password || !displayName || !/^\d{6}$/.test(eventCode)) {
         return jsonResponse({ error: "Missing or invalid user fields" }, 400);
+    }
+
+    if (loginAlias && !/^[a-z0-9][a-z0-9._-]{1,39}$/.test(loginAlias)) {
+        return jsonResponse({ error: "Invalid login alias" }, 400);
     }
 
     const { data: eventData, error: eventError } = await adminClient
@@ -124,12 +130,16 @@ serve(async (request) => {
             email,
             display_name: displayName,
             role: "user",
-            event_code: eventCode
+            event_code: eventCode,
+            login_alias: loginAlias
         }, { onConflict: "id" });
 
     if (profileInsertError) {
         console.error("Profile insert failed", profileInsertError);
         await adminClient.auth.admin.deleteUser(createdUser.user.id);
+        if (profileInsertError.code === "23505" && profileInsertError.message.includes("eventin_profiles_login_alias_unique")) {
+            return jsonResponse({ error: "login_alias_taken" }, 409);
+        }
         return jsonResponse({ error: "Could not create user profile" }, 502);
     }
 

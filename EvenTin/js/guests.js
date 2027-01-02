@@ -381,10 +381,9 @@
         event.preventDefault();
         setLoginStatus('', false);
         const formData = new FormData(loginForm);
-        const { error } = await client.auth.signInWithPassword({
-            email: String(formData.get('email')).trim().toLowerCase(),
-            password: String(formData.get('password'))
-        });
+        const { error } = await window.eventSignIn(
+            formData.get('identifier'), String(formData.get('password'))
+        );
         if (error || !(await loadProfile())) {
             setLoginStatus('Acceso no válido.', true);
             return;

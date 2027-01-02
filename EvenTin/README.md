@@ -62,6 +62,22 @@ Incluye `manifest.json`, `sw.js`, iconos en `assets/icons/` y registro comun en 
 El enlace `Instalar aplicacion` aparece en el pie del panel administrador, justo antes de `Cerrar sesion`, solo cuando el navegador lo permite. En iOS muestra instrucciones para instalar desde Safari mediante `Compartir` -> `Añadir a pantalla de inicio`.
 La PWA instalada abre directamente `admin.html` para acceder al panel de administracion del evento.
 
+## Acceso con correo o alias
+
+Los formularios de administración y gestión de invitados admiten correo electrónico o alias y la contraseña de la misma cuenta. Las invitaciones y la recuperación de contraseña conservan sus propios accesos.
+
+En instalaciones existentes, aplicar `supabase/migrations/20270102120000_eventin_login_alias.sql` únicamente en el proyecto de EvenTin. Asigna como alias inicial la parte anterior a `@` de cada correo que produzca un alias válido y único. Los correos que compartan ese valor conservan el acceso por correo hasta que se les asigne un alias distinto. El alias de cada usuario de evento se puede consultar, crear o editar en el panel de administración. Para un perfil administrador que necesite un alias distinto, actualizar `eventin_profiles.login_alias` para su UUID desde el SQL Editor de EvenTin.
+
+Desde `EvenTin/`, con la CLI autenticada y vinculada al proyecto de EvenTin:
+
+```bash
+supabase db query --linked --file supabase/migrations/20270102120000_eventin_login_alias.sql
+supabase functions deploy sign-in-with-alias --project-ref tmnavlsptjhhdlypgtaa
+supabase functions deploy create-event-user --project-ref tmnavlsptjhhdlypgtaa
+```
+
+El servidor comprueba la contraseña mediante Supabase Auth y solo entrega una sesión si las credenciales son válidas. Las opciones de Supabase Auth se conservan.
+
 ## Base de datos
 
 1. Abrir el proyecto nuevo de Supabase llamado `EvenTin`.

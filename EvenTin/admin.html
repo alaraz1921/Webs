@@ -28,8 +28,8 @@
             <h1>Panel privado</h1>
             <form id="admin-login-form" class="form-card">
                 <label>
-                    Email
-                    <input type="email" name="email" autocomplete="email" required>
+                    Correo electrónico o alias
+                    <input type="text" name="identifier" autocomplete="username" autocapitalize="none" spellcheck="false" required>
                 </label>
                 <label>
                     Clave
@@ -343,6 +343,12 @@
                         <label>
                             Email
                             <input type="email" name="email" required>
+                        </label>
+                        <label>
+                            Alias de acceso
+                            <input type="text" name="login_alias" autocomplete="off" autocapitalize="none" spellcheck="false"
+                                pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,39}" maxlength="40"
+                                title="De 2 a 40 caracteres: letras, números, punto, guion o guion bajo. Empieza por una letra o un número.">
                         </label>
                         <label>
                             Clave

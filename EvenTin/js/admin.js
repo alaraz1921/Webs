@@ -951,7 +951,7 @@
         const [{ data: profiles, error }, { data: events }] = await Promise.all([
             client
                 .from('eventin_profiles')
-                .select('id,email,display_name,role,event_code,created_at')
+                .select('id,email,display_name,role,event_code,created_at,login_alias')
                 .eq('role', 'user')
                 .order('created_at', { ascending: false }),
             client
@@ -971,7 +971,7 @@
             ? currentUsers.map((profile) => `
                 <tr>
                     <td>${escapeHtml(profile.display_name)}</td>
-                    <td>${escapeHtml(profile.email)}</td>
+                    <td>${escapeHtml(profile.email)}${profile.login_alias ? `<br><small>Alias: ${escapeHtml(profile.login_alias)}</small>` : ''}</td>
                     <td>${escapeHtml(profile.event_code)}</td>
                     <td>${escapeHtml(eventsByCode.get(profile.event_code) || 'Sin evento asociado')}</td>
                     <td class="table-actions">
@@ -1042,10 +1042,9 @@
 
         try {
             const formData = new FormData(loginForm);
-            const { error } = await client.auth.signInWithPassword({
-                email: String(formData.get('email')).trim().toLowerCase(),
-                password: String(formData.get('password'))
-            });
+            const { error } = await window.eventSignIn(
+                formData.get('identifier'), String(formData.get('password'))
+            );
 
             if (error) {
                 setLoginStatus('Acceso no valido', true);
@@ -1401,6 +1400,7 @@
         const displayName = String(formData.get('display_name') || '').trim();
         const email = String(formData.get('email') || '').trim().toLowerCase();
         const password = String(formData.get('password') || '');
+        const loginAlias = String(formData.get('login_alias') || '').trim().toLowerCase() || null;
         const eventCode = normalizeCode(formData.get('event_code'));
         if (!validateCode(eventCode)) {
             setStatus(userStatus, 'El codigo numerico debe tener 6 digitos.', true);
@@ -1431,12 +1431,19 @@
                         email,
                         password,
                         display_name: displayName,
-                        event_code: eventCode
+                        event_code: eventCode,
+                        login_alias: loginAlias
                     }
                 });
 
                 if (functionError || !functionData?.user_id) {
-                    setStatus(userStatus, 'No se pudo crear el usuario Auth desde la funcion segura.', true);
+                    const response = functionError?.context;
+                    const detail = response?.status === 409
+                        ? await response.json().catch(() => null)
+                        : null;
+                    setStatus(userStatus, detail?.error === 'login_alias_taken'
+                        ? 'El alias de acceso ya está asignado.'
+                        : 'No se pudo crear el usuario Auth desde la funcion segura.', true);
                     return;
                 }
 
@@ -1453,7 +1460,8 @@
                     email,
                     display_name: displayName,
                     role: 'user',
-                    event_code: eventCode
+                    event_code: eventCode,
+                    login_alias: loginAlias
                 }, { onConflict: 'id' })
                 .throwOnError();
 
@@ -1461,7 +1469,9 @@
             setStatus(userStatus, 'Usuario guardado', false);
             await loadUsers();
         } catch (error) {
-            setStatus(userStatus, 'No se pudo guardar el usuario.', true);
+            setStatus(userStatus, error.code === '23505'
+                ? 'El alias de acceso ya está asignado.'
+                : 'No se pudo guardar el usuario.', true);
         }
     });
 
@@ -1485,6 +1495,7 @@
             userForm.elements.profile_id.value = profile.id;
             userForm.elements.display_name.value = profile.display_name || '';
             userForm.elements.email.value = profile.email || '';
+            userForm.elements.login_alias.value = profile.login_alias || '';
             userForm.elements.email.readOnly = true;
             userForm.elements.password.value = '';
             userForm.elements.password.required = false;
