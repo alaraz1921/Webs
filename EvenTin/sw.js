@@ -1,4 +1,4 @@
-const EVENTIN_CACHE = 'eventin-pwa-v1';
+const EVENTIN_CACHE = 'eventin-pwa-v2';
 
 const CORE_ASSETS = [
     '/EvenTin/',
@@ -30,7 +30,7 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
             .then((keys) => Promise.all(keys
-                .filter((key) => key !== EVENTIN_CACHE)
+                .filter((key) => key.startsWith('eventin-pwa-') && key !== EVENTIN_CACHE)
                 .map((key) => caches.delete(key))))
             .then(() => self.clients.claim())
     );
